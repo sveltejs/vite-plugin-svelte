@@ -3,6 +3,7 @@
 
 import { log } from '../utils/log.js';
 import { SVELTE_VIRTUAL_STYLE_ID_REGEX } from '../utils/constants.js';
+import { unversionVirtualStyleId } from '../utils/id.js';
 
 const filter = { id: SVELTE_VIRTUAL_STYLE_ID_REGEX };
 
@@ -73,6 +74,26 @@ export function loadCompiledCss(api) {
 				} else {
 					log.warn(`failed to load virtual css module ${id}`, undefined, 'load');
 				}
+			}
+		},
+		transform: {
+			order: 'post',
+			filter,
+			handler(code, id) {
+				// vite keys the injected style on the module id so all versions have to share one
+				const unversionedId = unversionVirtualStyleId(id);
+				if (unversionedId === id) {
+					return;
+				}
+				const viteId = `const __vite__id = ${JSON.stringify(id)}`;
+				if (!code.includes(viteId)) {
+					// server environments do not inject the style
+					return;
+				}
+				return {
+					code: code.replace(viteId, () => `const __vite__id = ${JSON.stringify(unversionedId)}`),
+					map: null
+				};
 			}
 		}
 	};

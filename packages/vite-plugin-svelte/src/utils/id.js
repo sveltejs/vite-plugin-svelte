@@ -12,6 +12,7 @@ import {
 } from './constants.js';
 import { arraify } from './options.js';
 
+const VERSIONED_VIRTUAL_STYLE_ID_REGEX = /\?version=\d+&(?=svelte&type=style&lang\.css$)/;
 const VITE_FS_PREFIX = '/@fs/';
 const IS_WINDOWS = process.platform === 'win32';
 
@@ -78,6 +79,35 @@ function createVirtualImportId(filename, root, type) {
 	}
 	// return same virtual id format as vite-plugin-vue eg ...App.svelte?svelte&type=style&lang.css
 	return `${filename}?${parts.join('&')}`;
+}
+
+/**
+ * version 0 keeps the id as is
+ *
+ * @example
+ * versionVirtualStyleId('/App.svelte?svelte&type=style&lang.css', 1);
+ * // '/App.svelte?version=1&svelte&type=style&lang.css'
+ *
+ * @param {string} cssId
+ * @param {number} version
+ * @returns {string}
+ */
+export function versionVirtualStyleId(cssId, version) {
+	if (version === 0) {
+		return cssId;
+	}
+	const { filename, rawQuery } = splitId(cssId);
+	return `${filename}?version=${version}&${rawQuery}`;
+}
+
+/**
+ * inverse of `versionVirtualStyleId`
+ *
+ * @param {string} cssId
+ * @returns {string}
+ */
+export function unversionVirtualStyleId(cssId) {
+	return cssId.replace(VERSIONED_VIRTUAL_STYLE_ID_REGEX, '?');
 }
 
 /**

@@ -7,6 +7,7 @@ import { log } from './log.js';
 
 import { mapToRelative } from './sourcemaps.js';
 import { enhanceCompileError } from './error.js';
+import { versionVirtualStyleId } from './id.js';
 
 // TODO this is a patched version of https://github.com/sveltejs/vite-plugin-svelte/pull/796/files#diff-3bce0b33034aad4b35ca094893671f7e7ddf4d27254ae7b9b0f912027a001b15R10
 // which is closer to the other regexes in at least not falling into commented script
@@ -20,9 +21,15 @@ const scriptLangRE =
 export function createCompileSvelte() {
 	/** @type {StatCollection | undefined} */
 	let stats;
+	/**
+	 * last css and its version per environment and file in bundled dev
+	 * @type {Map<string, { code: string, version: number }>}
+	 */
+	const bundledDevCss = new Map();
 	/** @type {CompileSvelte} */
 	return async function compileSvelte(svelteRequest, code, options, environment, sourcemap) {
-		const { filename, normalizedFilename, cssId, ssr, raw } = svelteRequest;
+		const { filename, normalizedFilename, ssr, raw } = svelteRequest;
+		let { cssId } = svelteRequest;
 		const { emitCss = true } = options;
 
 		if (options.stats) {
@@ -120,7 +127,23 @@ export function createCompileSvelte() {
 			// wire css import and code for hmr
 			const hasCss = compiled.css?.code?.trim()?.length ?? 0 > 0;
 			// compiler might not emit css with mode none or it may be empty
-			if (emitCss && hasCss) {
+			if (emitCss && environment.config.command === 'serve' && environment.config.isBundled) {
+				// bundled dev never reloads the virtual css module so each css change imports a new id
+				// a counter and not a hash because the browser does not evaluate an id it has already seen
+				const key = `${environment.name}:${filename}`;
+				const css = hasCss ? /** @type {string} */ (compiled.css?.code) : '';
+				const previous = bundledDevCss.get(key);
+				if (hasCss || previous) {
+					const version = previous ? previous.version + (previous.code === css ? 0 : 1) : 0;
+					bundledDevCss.set(key, { code: css, version });
+					cssId = versionVirtualStyleId(cssId, version);
+					if (!hasCss) {
+						// empty css clears what the browser has
+						compiled.css = { code: '', map: /** @type {any} */ (null), hasGlobal: false };
+					}
+					compiled.js.code += `\nimport ${JSON.stringify(cssId)};\n`;
+				}
+			} else if (emitCss && hasCss) {
 				// TODO properly update sourcemap?
 				compiled.js.code += `\nimport ${JSON.stringify(cssId)};\n`;
 			}
