@@ -15,10 +15,6 @@ const options = {
 	root: process.cwd()
 };
 
-const environment = /** @type {import('vite').Environment} */ (
-	/** @type {unknown} */ ({ name: 'client', config: { command: 'serve', isBundled: false } })
-);
-
 describe('createCompileSvelte', () => {
 	it('returns function', () => {
 		const compileSvelte = createCompileSvelte(options);
@@ -28,6 +24,9 @@ describe('createCompileSvelte', () => {
 	describe('compileSvelte', async () => {
 		it('passes the current environment to dynamicCompileOptions', async () => {
 			const dynamicCompileOptions = vi.fn();
+			const environment = /** @type {import('vite').Environment} */ (
+				/** @type {unknown} */ ({ name: 'client' })
+			);
 			const compileSvelte = createCompileSvelte(options);
 
 			await compileSvelte(
@@ -69,8 +68,7 @@ describe('createCompileSvelte', () => {
 					normalizedFilename: 'some/File.svelte'
 				},
 				code,
-				{},
-				environment
+				{}
 			);
 			expect(output.compiled.js.code).not.toContain('/* @__PURE__ */\n');
 		});
@@ -100,8 +98,7 @@ describe('createCompileSvelte', () => {
 					normalizedFilename: 'some/File.svelte'
 				},
 				code,
-				{},
-				environment
+				{}
 			);
 
 			expect(output.lang).toBe('ts');

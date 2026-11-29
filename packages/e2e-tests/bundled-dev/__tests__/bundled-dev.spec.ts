@@ -1,4 +1,4 @@
-import { editFile, getColor, isBuild, page, reloadPage } from '~utils';
+import { editFile, getColor, isBuild, page, reloadPage, sleep } from '~utils';
 
 const getBackgroundColor = () =>
 	page.$eval('#css-value', (el) => getComputedStyle(el).backgroundColor);
@@ -54,6 +54,15 @@ if (!isBuild) {
 			editFile('src/App.svelte', (content) => content + style);
 			await expect.poll(() => getColor('#css-value')).toBe('red');
 			expect(await getStyleCount()).toBe(1);
+		});
+
+		test('should apply css after a compile error', async () => {
+			editFile('src/App.svelte', (content) => content.replace('<div', '{#if}<div'));
+			await expect.poll(() => page.$$eval('vite-error-overlay', (els) => els.length)).toBe(1);
+			editFile('src/App.svelte', (content) =>
+				content.replace('{#if}', '').replace('color: red', 'color: blue')
+			);
+			await expect.poll(() => getColor('#css-value')).toBe('blue');
 		});
 	});
 }

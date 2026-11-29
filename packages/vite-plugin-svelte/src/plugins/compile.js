@@ -5,6 +5,7 @@
 
 import { toRollupError } from '../utils/error.js';
 import { logCompilerWarnings } from '../utils/log.js';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 /**
  * @param {PluginAPI} api
@@ -36,6 +37,7 @@ export function compile(api) {
 				if (!svelteRequest || svelteRequest.raw) {
 					return;
 				}
+				const bundledDev = isBundledDev(this.environment);
 				let compileData;
 				try {
 					compileData = await compileSvelte(
@@ -46,7 +48,20 @@ export function compile(api) {
 						this.getCombinedSourcemap()
 					);
 				} catch (e) {
+					if (bundledDev) {
+						api.bundledDevCss.compiled(this.environment, svelteRequest.filename);
+					}
 					throw toRollupError(e, options);
+				}
+				if (bundledDev) {
+					const { compiled, filename, cssId } = compileData;
+					let css = compiled.css?.code.trim() ? compiled.css : undefined;
+					if (!css && api.bundledDevCss.has(this.environment, filename)) {
+						// the browser keeps the css of a module that is no longer imported
+						css = compiled.css = { code: '', map: /** @type {any} */ (null), hasGlobal: false };
+						compiled.js.code += `\nimport ${JSON.stringify(cssId)};\n`;
+					}
+					api.bundledDevCss.compiled(this.environment, filename, css);
 				}
 				if (compileData.compiled?.warnings) {
 					logCompilerWarnings(svelteRequest, compileData.compiled.warnings, options);
