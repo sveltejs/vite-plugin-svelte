@@ -35,6 +35,22 @@ export default {
 };
 ```
 
+### enable in Vite config for SvelteKit
+
+Pass `inspector` directly to `sveltekit` in SvelteKit 2.66.0 and later. SvelteKit 3 requires configuration in Vite.
+
+```js
+// vite.config.js
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [sveltekit({ inspector: true })]
+});
+```
+
+From SvelteKit 2.62.0 through 2.65.x, use `sveltekit({ vitePlugin: { inspector: true } })` in Vite. In SvelteKit 2.62.0 and later 2.x releases, passing options to `sveltekit` makes it ignore `svelte.config.js`. Call `sveltekit()` without arguments to use that file in SvelteKit 2.
+
 ### configure with environment variables
 
 Svelte Inspector toggle keys and other options are personal preferences. As such it isn't always convenient to define them in a shared svelte config file.
