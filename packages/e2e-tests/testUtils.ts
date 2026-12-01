@@ -21,6 +21,11 @@ import { VERSION } from 'svelte/compiler';
 
 export const IS_SVELTE_BASELINE = VERSION === '5.0.0';
 
+const [SVELTE_MAJOR, SVELTE_MINOR] = VERSION.split('.').map(Number);
+// TODO remove once the svelte peer dependency is 5.59 or higher
+export const HAS_SVELTE_CUSTOM_RENDERER =
+	SVELTE_MAJOR > 5 || (SVELTE_MAJOR === 5 && SVELTE_MINOR >= 59);
+
 export * from './vitestSetup.js';
 
 export const hmrUpdateTimeout = 10000;
@@ -384,9 +389,6 @@ function filterMessages(arr) {
 	excludes.push(
 		'`optimizeDeps.esbuildOptions`' //TODO: remove after sveltekit is updated
 	);
-	if (excludes.length > 0) {
-		return arr.filter((m) => !excludes.some((e) => m.includes(e)));
-	} else {
-		return arr;
-	}
+	// pnpm 11+ prints the `$ <script>` banner to stderr
+	return arr.filter((m) => !m.startsWith('$ ') && !excludes.some((e) => m.includes(e)));
 }
