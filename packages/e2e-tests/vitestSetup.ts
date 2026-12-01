@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import { chromium, type Browser, type Page } from 'playwright-core';
+import { chromium, type Page } from 'playwright-core';
 import { beforeAll, type RunnerTestFile } from 'vitest';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -14,10 +14,6 @@ export const isBuildWatch = !!process.env.TEST_BUILD_WATCH;
 export const isBuild = isBuildWatch || !!process.env.TEST_BUILD;
 export const testMode = isBuildWatch ? 'build:watch' : process.env.TEST_BUILD ? 'build' : 'serve';
 /**
- * Path to the current test file
- */
-export let testPath: string;
-/**
  * Path to the test folder
  */
 export let testDir: string;
@@ -25,8 +21,6 @@ export let testDir: string;
 export const browserLogs: string[] = [];
 
 export let page: Page = undefined!;
-export let browser: Browser = undefined!;
-export let viteTestUrl: string = '';
 export let e2eServer: E2EServer;
 
 export interface E2EServer {
@@ -39,7 +33,6 @@ export interface E2EServer {
 	close: () => Promise<void>;
 }
 
-let server: E2EServer;
 let tempDir: string;
 let err: Error;
 
@@ -82,8 +75,7 @@ beforeAll(
 			return;
 		}
 
-		const testPath = suite.filepath;
-		const segments = testPath.split('/');
+		const segments = suite.filepath.split('/');
 		const testName = segments.includes('e2e-tests')
 			? segments[segments.indexOf('e2e-tests') + 1]
 			: null;
@@ -94,7 +86,7 @@ beforeAll(
 				throw new Error('wsEndpoint not found');
 			}
 
-			browser = await chromium.connect(wsEndpoint);
+			const browser = await chromium.connect(wsEndpoint);
 			page = await browser.newPage();
 
 			// if this is a test placed under e2e-tests/xxx/__tests__
@@ -160,15 +152,10 @@ beforeAll(
 					fs.writeFileSync(pkgFile, newContent, 'utf-8');
 				}
 				await fsPromises.mkdir(logsDir);
-				const customServerScript = path.resolve(path.dirname(testPath), 'serve.js');
-				const defaultServerScript = path.resolve(e2eTestsRoot, 'e2e-server.js');
-				const hasCustomServer = fs.existsSync(customServerScript);
-				const serverScript = hasCustomServer ? customServerScript : defaultServerScript;
-				const { serve } = await import(serverScript);
+				const { serve } = await import(path.resolve(e2eTestsRoot, 'e2e-server.js'));
 				const port = await getUniqueTestPort(e2eTestsRoot, testName, testMode);
-				server = await serve(tempDir, testMode, port);
-				e2eServer = server;
-				const url = (viteTestUrl = `http://localhost:${port}`);
+				e2eServer = await serve(tempDir, testMode, port);
+				const url = `http://localhost:${port}`;
 				await (testMode !== 'serve' ? page.goto(url) : goToUrlAndWaitForViteWSConnect(page, url));
 			}
 		} catch (e) {

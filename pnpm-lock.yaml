@@ -116,8 +116,6 @@ importers:
 
   packages/e2e-tests/_test_dependencies/esm-only: {}
 
-  packages/e2e-tests/_test_dependencies/index-only: {}
-
   packages/e2e-tests/_test_dependencies/scss-only: {}
 
   packages/e2e-tests/_test_dependencies/svelte-api-only:
@@ -172,8 +170,6 @@ importers:
       e2e-test-dep-cjs-only:
         specifier: file:../cjs-only
         version: file:packages/e2e-tests/_test_dependencies/cjs-only
-
-  packages/e2e-tests/_test_dependencies/types-only: {}
 
   packages/e2e-tests/_test_dependencies/vite-plugins:
     dependencies:
@@ -313,24 +309,6 @@ importers:
       vite:
         specifier: ^8.0.12
         version: 8.3.8(@types/node@22.20.5)(sass@1.108.2)(stylus@0.64.0)(yaml@2.9.1)
-
-  packages/e2e-tests/dependencies:
-    dependencies:
-      e2e-test-dep-cjs-and-esm:
-        specifier: file:../_test_dependencies/cjs-and-esm
-        version: file:packages/e2e-tests/_test_dependencies/cjs-and-esm
-      e2e-test-dep-cjs-only:
-        specifier: file:../_test_dependencies/cjs-only
-        version: file:packages/e2e-tests/_test_dependencies/cjs-only
-      e2e-test-dep-esm-only:
-        specifier: file:../_test_dependencies/esm-only
-        version: file:packages/e2e-tests/_test_dependencies/esm-only
-      e2e-test-dep-index-only:
-        specifier: file:../_test_dependencies/index-only
-        version: file:packages/e2e-tests/_test_dependencies/index-only
-      e2e-test-dep-scss-only:
-        specifier: file:../_test_dependencies/scss-only
-        version: file:packages/e2e-tests/_test_dependencies/scss-only
 
   packages/e2e-tests/dynamic-compile-options:
     devDependencies:
@@ -1731,9 +1709,6 @@ packages:
 
   e2e-test-dep-esm-only@file:packages/e2e-tests/_test_dependencies/esm-only:
     resolution: {directory: packages/e2e-tests/_test_dependencies/esm-only, type: directory}
-
-  e2e-test-dep-index-only@file:packages/e2e-tests/_test_dependencies/index-only:
-    resolution: {directory: packages/e2e-tests/_test_dependencies/index-only, type: directory}
 
   e2e-test-dep-scss-only@file:packages/e2e-tests/_test_dependencies/scss-only:
     resolution: {directory: packages/e2e-tests/_test_dependencies/scss-only, type: directory}
@@ -4138,8 +4113,6 @@ snapshots:
   e2e-test-dep-cjs-only@file:packages/e2e-tests/_test_dependencies/cjs-only: {}
 
   e2e-test-dep-esm-only@file:packages/e2e-tests/_test_dependencies/esm-only: {}
-
-  e2e-test-dep-index-only@file:packages/e2e-tests/_test_dependencies/index-only: {}
 
   e2e-test-dep-scss-only@file:packages/e2e-tests/_test_dependencies/scss-only: {}
 
