@@ -38,11 +38,7 @@ export function compile(api) {
 				}
 				let compileData;
 				try {
-					compileData = await compileSvelte(
-						svelteRequest,
-						code,
-						options,
-						this.environment,
+					compileData = await compileSvelte(svelteRequest, code, options, this.environment, () =>
 						this.getCombinedSourcemap()
 					);
 				} catch (e) {

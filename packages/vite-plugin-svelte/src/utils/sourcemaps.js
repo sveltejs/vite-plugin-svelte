@@ -1,5 +1,6 @@
 import path from 'node:path';
 import process from 'node:process';
+import remapping from '@jridgewell/remapping';
 
 const IS_WINDOWS = process.platform === 'win32';
 
@@ -80,4 +81,37 @@ export function removeLangSuffix(map, suffix) {
 	if (map.sources) {
 		map.sources = map.sources.map((s) => (s ? removeSuffix(s) : s));
 	}
+}
+
+/**
+ * @typedef {{
+ *  sources: (string | null)[];
+ *  sourcesContent?: (string | null)[];
+ *  names: string[];
+ *  mappings: string;
+ * }} SourceMapMappings
+ */
+
+/**
+ * chain a sourcemap with the sourcemap of the transforms that produced its input
+ *
+ * map is modified in place
+ *
+ * @param {SourceMapMappings} map sourcemap of the last transform
+ * @param {SourceMapMappings | undefined} inputMap sourcemap of the transforms before it
+ */
+export function chainSourcemap(map, inputMap) {
+	// only a map with a single source can be traced through the map of its input
+	if (!inputMap || map.sources.length !== 1) {
+		return;
+	}
+	const chained = remapping(
+		/** @type {import('@jridgewell/remapping').SourceMapInput[]} */ ([map, inputMap]),
+		() => null,
+		true // exclude sourcesContent like svelte does
+	);
+	delete map.sourcesContent;
+	map.sources = chained.sources;
+	map.names = chained.names;
+	map.mappings = /** @type {string} */ (chained.mappings);
 }
