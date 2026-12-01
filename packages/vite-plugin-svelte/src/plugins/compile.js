@@ -52,12 +52,15 @@ export function compile(api) {
 					logCompilerWarnings(svelteRequest, compileData.compiled.warnings, options);
 				}
 
+				const { js, css } = compileData.compiled;
+				// a component whose css is absent or fully scoped can be dropped when unused,
+				// unless it registers a custom element, which can be imported only for that side effect
+				const sideEffectFree =
+					(!css || css.hasGlobal === false) && !js.code.includes('customElements.define(');
+
 				return {
-					...compileData.compiled.js,
-					// a component whose css is absent or fully scoped can be dropped when unused
-					...(!compileData.compiled.css || compileData.compiled.css.hasGlobal === false
-						? { moduleSideEffects: false }
-						: {}),
+					...js,
+					...(sideEffectFree ? { moduleSideEffects: false } : {}),
 					moduleType: 'js',
 					meta: {
 						vite: {

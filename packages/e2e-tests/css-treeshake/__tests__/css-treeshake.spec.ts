@@ -59,4 +59,8 @@ describe.skipIf(IS_SVELTE_BASELINE)('css-treeshake', () => {
 		expect(await getText('#d')).toBe('D');
 		expect(await getColor('#d')).toBe('orange');
 	});
+
+	test('should register custom elements imported only for their side effect', async () => {
+		expect(await page.evaluate(() => !!customElements.get('custom-element'))).toBe(true);
+	});
 });
