@@ -28,7 +28,6 @@ auditConfig:
   ignoreGhsas:
     - 'GHSA-3g3m-2fjr-6pw4' # glob via stylus, an optional peer dependency of old vite versions vitefu allows
     - 'GHSA-g3hv-75wg-m249' # minimatch via the same stylus path
-    - 'GHSA-gcqx-w48m-w2h4' # deepmerge only merges the users own config
 
 overrides:
   # $ prefixed package names take their version from root package.json - this is like catalogs but without them
