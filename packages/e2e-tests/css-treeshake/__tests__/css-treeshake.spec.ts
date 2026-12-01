@@ -5,7 +5,8 @@ import {
 	getEl,
 	getText,
 	IS_SVELTE_BASELINE,
-	isBuild
+	isBuild,
+	page
 } from '~utils';
 import { expect } from 'vitest';
 
@@ -44,5 +45,18 @@ describe.skipIf(IS_SVELTE_BASELINE)('css-treeshake', () => {
 			// from C.svelte
 			expect(cssOutput).not.toContain('.unused');
 		});
+		test('should not include scoped styles from components only used by another chunk', async () => {
+			const cssOutput = findAssetFile(/index-.*\.css/);
+			const jsOutput = findAssetFile(/index-.*\.js/);
+			expect(cssOutput).not.toContain('.lazy-only');
+			expect(jsOutput).not.toContain('lazy-only');
+		});
 	}
+
+	test('should apply css from components only used by a lazily loaded chunk', async () => {
+		await page.click('#load-lazy');
+		await page.waitForSelector('#d');
+		expect(await getText('#d')).toBe('D');
+		expect(await getColor('#d')).toBe('orange');
+	});
 });

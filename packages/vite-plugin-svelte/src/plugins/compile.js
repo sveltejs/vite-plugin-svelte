@@ -54,6 +54,10 @@ export function compile(api) {
 
 				return {
 					...compileData.compiled.js,
+					// a component whose css is absent or fully scoped can be dropped when unused
+					...(!compileData.compiled.css || compileData.compiled.css.hasGlobal === false
+						? { moduleSideEffects: false }
+						: {}),
 					moduleType: 'js',
 					meta: {
 						vite: {
