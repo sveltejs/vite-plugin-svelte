@@ -52,6 +52,7 @@ test('should map js to the untransformed source', async () => {
 });
 
 if (!isBuild) {
+	// the css map was already correct when the compiler chained it, this guards the plugin's own chaining
 	test('should map css to the untransformed source', async () => {
 		const style = await getText('style[data-vite-dev-id*="App.svelte"]');
 		const position = trace(style, inlineMap(style), 'color: red');
