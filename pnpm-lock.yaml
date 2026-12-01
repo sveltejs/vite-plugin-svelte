@@ -625,6 +625,24 @@ importers:
         specifier: ^8.0.12
         version: 8.3.8(@types/node@22.20.5)(sass@1.108.2)(stylus@0.64.0)(yaml@2.9.1)
 
+  packages/e2e-tests/sourcemap-chain:
+    devDependencies:
+      '@jridgewell/trace-mapping':
+        specifier: ^0.3.31
+        version: 0.3.31
+      '@sveltejs/vite-plugin-svelte':
+        specifier: workspace:^
+        version: link:../../vite-plugin-svelte
+      magic-string:
+        specifier: ^1.0.0
+        version: 1.4.5
+      svelte:
+        specifier: ^5.57.1
+        version: 5.58.0(@typescript-eslint/types@8.73.0)
+      vite:
+        specifier: ^8.0.12
+        version: 8.3.8(@types/node@22.20.5)(sass@1.108.2)(stylus@0.64.0)(yaml@2.9.1)
+
   packages/e2e-tests/svelte-preprocess:
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
@@ -699,6 +717,9 @@ importers:
 
   packages/vite-plugin-svelte:
     dependencies:
+      '@jridgewell/remapping':
+        specifier: ^2.3.5
+        version: 2.3.5
       deepmerge:
         specifier: ^4.3.1
         version: 4.3.1

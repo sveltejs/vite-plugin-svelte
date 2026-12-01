@@ -5,7 +5,7 @@
 import * as svelte from 'svelte/compiler';
 import { log } from './log.js';
 
-import { mapToRelative } from './sourcemaps.js';
+import { chainSourcemap, mapToRelative } from './sourcemaps.js';
 import { enhanceCompileError } from './error.js';
 
 // TODO this is a patched version of https://github.com/sveltejs/vite-plugin-svelte/pull/796/files#diff-3bce0b33034aad4b35ca094893671f7e7ddf4d27254ae7b9b0f912027a001b15R10
@@ -21,7 +21,13 @@ export function createCompileSvelte() {
 	/** @type {StatCollection | undefined} */
 	let stats;
 	/** @type {CompileSvelte} */
-	return async function compileSvelte(svelteRequest, code, options, environment, sourcemap) {
+	return async function compileSvelte(
+		svelteRequest,
+		code,
+		options,
+		environment,
+		getCombinedSourcemap
+	) {
 		const { filename, normalizedFilename, cssId, ssr, raw } = svelteRequest;
 		const { emitCss = true } = options;
 
@@ -86,9 +92,6 @@ export function createCompileSvelte() {
 					...dynamicCompileOptions
 				}
 			: compileOptions;
-		if (sourcemap) {
-			finalCompileOptions.sourcemap = sourcemap;
-		}
 		const endStat = stats?.start(filename);
 		/** @type {CompileResult} */
 		let compiled;
@@ -113,6 +116,10 @@ export function createCompileSvelte() {
 
 		if (endStat) {
 			endStat();
+		}
+		// the bundler chains the js map with earlier transforms but not the css map
+		if (compiled.css?.map && getCombinedSourcemap) {
+			chainSourcemap(compiled.css.map, getCombinedSourcemap());
 		}
 		mapToRelative(compiled.js?.map, filename);
 		mapToRelative(compiled.css?.map, filename);
