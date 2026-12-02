@@ -6,7 +6,6 @@ import treeKill from 'tree-kill';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { rootDir } from 'vitest/node';
 const isWin = process.platform === 'win32';
 
 /**
@@ -124,16 +123,6 @@ export async function serve(root, testMode, port) {
 			console.error(`failed to write ${name} logs in ${logDir}`, e1);
 		}
 	};
-
-	const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf-8'));
-	if (pkg.scripts?.sync) {
-		try {
-			await x('pnpm', ['sync'], { throwOnError: true });
-		} catch (e) {
-			console.error(`Failed to run sync script in ${rootDir}`);
-			throw e;
-		}
-	}
 
 	if (testMode === 'build') {
 		let buildResult;
