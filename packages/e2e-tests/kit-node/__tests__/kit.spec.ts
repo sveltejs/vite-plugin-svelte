@@ -12,12 +12,11 @@ import {
 	fetchPageText,
 	reloadPage,
 	readFileContent,
-	IS_SVELTE_BASELINE,
 	HAS_SVELTE_CUSTOM_RENDERER,
 	getServerErrors
 } from '~utils';
 
-import glob from 'tiny-glob';
+import fs from 'node:fs';
 import path from 'node:path';
 import * as vite from 'vite';
 const { defaultClientConditions, defaultClientMainFields } = vite;
@@ -352,18 +351,14 @@ describe('kit-node', () => {
 					'svelte-i18n > cli-color',
 					'svelte-i18n > tiny-glob',
 					'@sveltejs/kit > devalue',
-					'@sveltejs/kit > esm-env'
+					'@sveltejs/kit > esm-env',
+					'svelte/reactivity/window',
+					'svelte > clsx',
+					'svelte/attachments',
+					'svelte/internal/flags/async',
+					'svelte/internal/flags/legacy',
+					'svelte/internal/flags/tracing'
 				];
-				if (!IS_SVELTE_BASELINE) {
-					expectedIncludes.push(
-						'svelte/reactivity/window',
-						'svelte > clsx',
-						'svelte/attachments',
-						'svelte/internal/flags/async',
-						'svelte/internal/flags/legacy',
-						'svelte/internal/flags/tracing'
-					);
-				}
 				if (HAS_SVELTE_CUSTOM_RENDERER) {
 					expectedIncludes.push(
 						'svelte/internal/flags/custom-renderer',
@@ -401,17 +396,13 @@ describe('kit-node', () => {
 					'svelte/internal/disclose-version',
 					'svelte/internal/server',
 					'svelte/server',
-					'svelte/legacy'
+					'svelte/legacy',
+					'svelte/attachments',
+					'svelte/internal/flags/async',
+					'svelte/internal/flags/legacy',
+					'svelte/internal/flags/tracing',
+					'svelte/reactivity/window'
 				];
-				if (!IS_SVELTE_BASELINE) {
-					expectedDedupe.push(
-						'svelte/attachments',
-						'svelte/internal/flags/async',
-						'svelte/internal/flags/legacy',
-						'svelte/internal/flags/tracing',
-						'svelte/reactivity/window'
-					);
-				}
 				if (HAS_SVELTE_CUSTOM_RENDERER) {
 					expectedDedupe.push(
 						'svelte/internal/flags/custom-renderer',
@@ -436,8 +427,11 @@ describe('kit-node', () => {
 	});
 
 	describe.runIf(isBuild)('output', () => {
-		it('should produce hermetic build', async () => {
-			const outputFiles = await glob('./build/**/*', { cwd: testDir, filesOnly: true });
+		it('should produce hermetic build', () => {
+			const outputFiles = fs
+				.readdirSync(path.join(testDir, 'build'), { recursive: true, withFileTypes: true })
+				.filter((entry) => entry.isFile())
+				.map((entry) => path.join(entry.parentPath, entry.name));
 			expect(outputFiles.length).toBeGreaterThan(10);
 			const dir = path.basename(testDir);
 			const leakingFiles = outputFiles.filter(
