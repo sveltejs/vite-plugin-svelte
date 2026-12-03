@@ -21,6 +21,11 @@ import { VERSION } from 'svelte/compiler';
 
 export const IS_SVELTE_BASELINE = VERSION === '5.0.0';
 
+const [SVELTE_MAJOR, SVELTE_MINOR] = VERSION.split('.').map(Number);
+// TODO remove once the svelte peer dependency is 5.59 or higher
+export const HAS_SVELTE_CUSTOM_RENDERER =
+	SVELTE_MAJOR > 5 || (SVELTE_MAJOR === 5 && SVELTE_MINOR >= 59);
+
 export * from './vitestSetup.js';
 
 export const hmrUpdateTimeout = 10000;
@@ -66,11 +71,6 @@ export async function getColor(el: string | ElementHandle) {
 	}
 	const rgb = await el.evaluate((el) => getComputedStyle(el as Element).color);
 	return hexToNameMap[rgbToHex(rgb)] || rgb;
-}
-
-export async function getBg(el: string | ElementHandle) {
-	el = await toEl(el);
-	return el == null ? null : el.evaluate((el) => getComputedStyle(el as Element).backgroundImage);
 }
 
 export async function getPseudoContent(
@@ -322,20 +322,6 @@ export async function reloadPage() {
 	await Promise.all([page.reload(), waitForViteConnect(page)]);
 }
 
-export async function waitForNavigation(opts: Parameters<typeof page.waitForNavigation>[0]) {
-	const timeout = opts.timeout || 30000; // default playwright timeout is 30000
-	let timeoutHandle: NodeJS.Timeout;
-	const timeoutPromise = new Promise((resolve, reject) => {
-		timeoutHandle = setTimeout(
-			() => reject(new Error(`navigation timed out after ${timeout}ms`)),
-			timeout - 50 // have slightly shorter timeout so error is shown before playwright timeout
-		);
-	});
-	await Promise.race([page.waitForNavigation(opts), timeoutPromise]).finally(() => {
-		clearTimeout(timeoutHandle);
-	});
-}
-
 export async function fetchPageText() {
 	const url = page.url();
 	// eslint-disable-next-line n/no-unsupported-features/node-builtins
@@ -347,11 +333,6 @@ export async function fetchPageText() {
 	}
 }
 
-export async function fetchFromPage(url, init?) {
-	const fullUrl = page.url() + (url.startsWith('/') ? url.slice(1) : url);
-	// eslint-disable-next-line n/no-unsupported-features/node-builtins
-	return fetch(fullUrl, init);
-}
 export function readVitePrebundleMetadata() {
 	const metadataPaths = [
 		'node_modules/.vite/_metadata.json',
@@ -384,9 +365,6 @@ function filterMessages(arr) {
 	excludes.push(
 		'`optimizeDeps.esbuildOptions`' //TODO: remove after sveltekit is updated
 	);
-	if (excludes.length > 0) {
-		return arr.filter((m) => !excludes.some((e) => m.includes(e)));
-	} else {
-		return arr;
-	}
+	// pnpm 11+ prints the `$ <script>` banner to stderr
+	return arr.filter((m) => !m.startsWith('$ ') && !excludes.some((e) => m.includes(e)));
 }

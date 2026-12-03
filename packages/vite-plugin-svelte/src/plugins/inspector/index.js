@@ -61,6 +61,12 @@ export function svelteInspector(api) {
 				return;
 			}
 
+			log.warn.once(
+				'The `inspector` option is deprecated and will be removed in the next major version. The inspector now lives in `@sveltejs/vite-devtools-svelte`. See https://www.npmjs.com/package/@sveltejs/vite-devtools-svelte',
+				null,
+				'inspector'
+			);
+
 			if (environmentOptions === true) {
 				inspectorOptions = defaultInspectorOptions;
 			} else {
@@ -117,8 +123,10 @@ export function svelteInspector(api) {
 		transform: {
 			// Vite+ projects install vite@npm:@voidzero-dev/vite-plus-core@latest which
 			// changes the path from `vite/dist/client/client.mjs` to `vite/dist/vite/client/client.mjs`
-			// so we need to also account for the additional `vite` subdirectory
-			filter: { id: /vite\/dist\/(?:vite\/)?client\/client\.mjs(?:\?|$)/ },
+			// TODO: inject with transformIndexHtml when it works with SSR
+			filter: {
+				id: /(?:vite\/dist|vite\/dist\/vite|vite-plus-core\/dist\/vite)\/client\/client\.mjs(?:\?|$)/
+			},
 			handler(code) {
 				if (disabled) {
 					return;
