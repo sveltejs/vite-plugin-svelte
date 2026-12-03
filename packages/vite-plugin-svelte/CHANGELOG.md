@@ -1,5 +1,13 @@
 # @sveltejs/vite-plugin-svelte
 
+## 7.3.3
+
+### Patch Changes
+
+- fix: normalize paths consistently so style preprocessors correctly trigger HMR on Windows ([#1395](https://github.com/sveltejs/vite-plugin-svelte/pull/1395))
+
+- chore: replace the `deepmerge` dependency with an internal function ([#1415](https://github.com/sveltejs/vite-plugin-svelte/pull/1415))
+
 ## 7.3.2
 
 ### Patch Changes
