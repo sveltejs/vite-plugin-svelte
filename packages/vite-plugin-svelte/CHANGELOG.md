@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- fix: normalize paths consistently in `DependenciesCache` so style preprocessor dependencies (e.g. postcss `@import`/global-data files) correctly trigger HMR on Windows ([#1395](https://github.com/sveltejs/vite-plugin-svelte/pull/1395))
+- fix: normalize paths consistently so style preprocessors correctly trigger HMR on Windows ([#1395](https://github.com/sveltejs/vite-plugin-svelte/pull/1395))
 
 - chore: replace the `deepmerge` dependency with an internal function ([#1415](https://github.com/sveltejs/vite-plugin-svelte/pull/1415))
 
