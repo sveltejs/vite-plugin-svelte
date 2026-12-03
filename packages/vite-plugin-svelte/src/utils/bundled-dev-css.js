@@ -13,6 +13,7 @@ export function isBundledDev(environment) {
 /**
  * css of the last compile per environment and component
  * bundled dev loads the virtual css module before its changed component is compiled so `get` waits for that compile
+ * a component also counts as changed when a file its preprocessors read has changed
  *
  * @returns {BundledDevCss}
  */
@@ -21,6 +22,11 @@ export function createBundledDevCss() {
 	const css = new Map();
 	/** @type {Map<string, { promise: Promise<void>, resolve: () => void }>} */
 	const compiling = new Map();
+	/**
+	 * files the preprocessors read per environment and component
+	 * @type {Map<string, string[]>}
+	 */
+	const dependencies = new Map();
 
 	/**
 	 * @param {Environment} environment
@@ -30,13 +36,32 @@ export function createBundledDevCss() {
 
 	return {
 		changed(environment, filename) {
-			const k = key(environment, filename);
-			if (css.has(k) && !compiling.has(k)) {
-				/** @type {() => void} */
-				let resolve = () => {};
-				const promise = new Promise((r) => (resolve = () => r(undefined)));
-				compiling.set(k, { promise, resolve });
+			const changed = key(environment, filename);
+			const keys = [changed];
+			for (const [k, files] of dependencies) {
+				if (k.startsWith(`${environment.name}:`) && files.includes(filename)) {
+					keys.push(k);
+				}
 			}
+			for (const k of keys) {
+				if (css.has(k) && !compiling.has(k)) {
+					/** @type {() => void} */
+					let resolve = () => {};
+					const promise = new Promise((r) => (resolve = () => r(undefined)));
+					compiling.set(k, { promise, resolve });
+				}
+			}
+		},
+		preprocessed(environment, filename, files) {
+			const k = key(environment, filename);
+			if (files.length > 0) {
+				dependencies.set(k, files);
+			} else {
+				dependencies.delete(k);
+			}
+		},
+		dependencies(environment, filename) {
+			return dependencies.get(key(environment, filename)) ?? [];
 		},
 		compiled(environment, filename, code) {
 			const k = key(environment, filename);

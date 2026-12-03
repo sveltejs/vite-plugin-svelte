@@ -1,9 +1,10 @@
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
 	return {
-		plugins: [svelte()],
+		// the preprocessor inlines the css that Dependency.svelte imports
+		plugins: [svelte({ preprocess: vitePreprocess() })],
 		build: {
 			minify: false,
 			target: 'esnext'

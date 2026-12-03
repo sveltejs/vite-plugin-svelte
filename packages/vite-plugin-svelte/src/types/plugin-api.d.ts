@@ -12,7 +12,11 @@ export interface PluginAPI {
 }
 
 export interface BundledDevCss {
+	/** `filename` is a component or a file one was preprocessed with */
 	changed(environment: Environment, filename: string): void;
+	/** `dependencies` are the normalized files the preprocessors read for the component */
+	preprocessed(environment: Environment, filename: string, dependencies: string[]): void;
+	dependencies(environment: Environment, filename: string): string[];
 	/** `code` is omitted when the compile failed or the component has no css */
 	compiled(environment: Environment, filename: string, code?: Code): void;
 	has(environment: Environment, filename: string): boolean;

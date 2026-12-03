@@ -51,8 +51,12 @@ export function loadCompiledCss(api) {
 
 				let cachedCss;
 				if (isBundledDev(this.environment)) {
-					this.addWatchFile(svelteRequest.filename);
-					cachedCss = await api.bundledDevCss.get(this.environment, svelteRequest.filename);
+					const { filename } = svelteRequest;
+					this.addWatchFile(filename);
+					cachedCss = await api.bundledDevCss.get(this.environment, filename);
+					for (const dep of api.bundledDevCss.dependencies(this.environment, filename)) {
+						this.addWatchFile(dep);
+					}
 				}
 				cachedCss ??= this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
 				if (!cachedCss) {
