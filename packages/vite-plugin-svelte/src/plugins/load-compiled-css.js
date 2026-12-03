@@ -1,6 +1,7 @@
 /** @import { PluginAPI } from '../types/plugin-api.js' */
 /** @import { Plugin } from 'vite' */
 
+import { normalizePath } from 'vite';
 import { log } from '../utils/log.js';
 import { SVELTE_VIRTUAL_STYLE_ID_REGEX } from '../utils/constants.js';
 import { isBundledDev } from '../utils/bundled-dev-css.js';
@@ -27,7 +28,8 @@ export function loadCompiledCss(api) {
 
 		watchChange(id, { event }) {
 			if (event !== 'delete' && isBundledDev(this.environment)) {
-				api.bundledDevCss.changed(this.environment, id);
+				// the watcher reports native paths, the css is stored by module id
+				api.bundledDevCss.changed(this.environment, normalizePath(id));
 			}
 		},
 
