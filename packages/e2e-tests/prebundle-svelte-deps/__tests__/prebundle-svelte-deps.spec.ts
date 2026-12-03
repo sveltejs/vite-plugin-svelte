@@ -5,6 +5,7 @@ import {
 	getText,
 	IS_SVELTE_BASELINE,
 	isBuild,
+	page,
 	readVitePrebundleMetadata,
 	waitForServerRestartAndPageReload
 } from '~utils';
@@ -23,6 +24,9 @@ async function expectPageToWork() {
 	expect(await getText('#simple .label')).toBe('dependency-import');
 	expect(await getText('#exports-simple .label')).toBe('dependency-import');
 	expect(await getText('#module button:first-child')).toBe('count is 0');
+	expect(await getText('#module-ts button')).toBe('typed count is 1');
+	await page.click('#module-ts button');
+	expect(await getText('#module-ts button')).toBe('typed count is 3');
 }
 
 test('passes the current environment while compiling a Svelte dependency', async () => {
