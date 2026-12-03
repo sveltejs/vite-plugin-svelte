@@ -49,7 +49,7 @@ describe.runIf(isBuildWatch)('build-watch', () => {
 	});
 
 	describe('edit files', () => {
-		// a retry must not inherit in memory state such as clicked counters
+		// clear app state on retry
 		beforeEach(({ onTestFailed }) => {
 			onTestFailed(() => reloadPage());
 		});

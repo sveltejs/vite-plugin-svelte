@@ -218,7 +218,16 @@ export async function editFileAndWaitForHmrComplete(file, replacer, fileUpdateTo
 }
 
 export async function editFileAndWaitForBuildWatchComplete(file, replacer) {
-	restoreFileOnTestFailed(file);
+	// edits are cumulative, so a retry would apply them on top of the failed attempt
+	const original = readFileContent(file);
+	onTestFailed(async () => {
+		if (readFileContent(file) === original) {
+			await reloadPage();
+			return;
+		}
+		editFile(file, () => original);
+		await waitForBuildWatchAndPageReload(hmrUpdateTimeout);
+	});
 	const newContent = editFile(file, replacer);
 
 	try {
@@ -239,19 +248,6 @@ export async function editFileAndWaitForBuildWatchComplete(file, replacer) {
 		await saveScreenshot(`failed_update_${file}`);
 		throw lastErr;
 	}
-}
-
-// edits are cumulative, so a retry would apply them on top of the failed attempt
-function restoreFileOnTestFailed(file: string) {
-	const original = fs.readFileSync(path.resolve(testDir, file), 'utf-8');
-	onTestFailed(async () => {
-		if (readFileContent(file) === original) {
-			await reloadPage();
-			return;
-		}
-		editFile(file, () => original);
-		await waitForBuildWatchAndPageReload(hmrUpdateTimeout);
-	});
 }
 
 export function hmrCount(file) {
