@@ -46,7 +46,7 @@ export function setupOptimizer(api) {
 			optimizeDeps.rolldownOptions = {
 				plugins: [
 					rolldownOptimizerPlugin(api, name, consumer, true),
-					// runs before the module plugin, compileModule only parses javascript
+					// we need to compile TS to JS first since `svelte.compileModule` only parses javascript
 					rolldownOptimizerTypeScriptPlugin(),
 					rolldownOptimizerPlugin(api, name, consumer, false)
 				]
