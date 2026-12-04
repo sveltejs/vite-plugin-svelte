@@ -148,8 +148,8 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components) {
 }
 
 /**
- * Transpiles `.svelte.ts` modules to JavaScript, which Rolldown only does after plugin transforms.
- *
+ * Transpiles `.svelte.ts` modules to JavaScript before they reach `svelte.compileModule`.
+ * Rolldown only does this after plugin transforms, which is too late for us
  * @return {Rolldown.Plugin}
  */
 function rolldownOptimizerTypeScriptPlugin() {
