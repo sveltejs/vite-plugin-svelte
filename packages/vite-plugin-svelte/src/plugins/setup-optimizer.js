@@ -183,6 +183,8 @@ function rolldownOptimizerTypeScriptPlugin() {
 }
 
 /**
+ * Checks if we're currently in the `optimizeDeps` scanner phase so that we can
+ * potentially skip unnecessary work.
  * @param {Rolldown.InputOptions} opts
  * @returns {boolean}
  */
