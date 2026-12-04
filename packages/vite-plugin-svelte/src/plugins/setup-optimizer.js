@@ -187,8 +187,7 @@ function rolldownOptimizerTypeScriptPlugin() {
  * @returns {boolean}
  */
 function isScanner(opts) {
-	// @ts-expect-error plugins is an array here
-	return opts.plugins.some(
+	return /** @type {Plugin[]} */ (opts.plugins).some(
 		(/** @type {{ name: string; } | undefined} */ p) => p?.name === 'vite:dep-scan:resolve'
 	);
 }
