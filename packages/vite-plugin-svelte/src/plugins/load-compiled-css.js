@@ -1,8 +1,10 @@
 /** @import { PluginAPI } from '../types/plugin-api.js' */
 /** @import { Plugin } from 'vite' */
 
+import { normalizePath } from 'vite';
 import { log } from '../utils/log.js';
 import { SVELTE_VIRTUAL_STYLE_ID_REGEX } from '../utils/constants.js';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 const filter = { id: SVELTE_VIRTUAL_STYLE_ID_REGEX };
 
@@ -24,6 +26,13 @@ export function loadCompiledCss(api) {
 			useLocalCache = isDev || isBuildWatch;
 		},
 
+		watchChange(id, { event }) {
+			if (event !== 'delete' && isBundledDev(this.environment)) {
+				// the watcher reports native paths, the css is stored by module id
+				api.bundledDevCss.changed(this.environment, normalizePath(id));
+			}
+		},
+
 		resolveId: {
 			filter, // same filter in load to ensure minimal work
 			handler(id) {
@@ -40,7 +49,16 @@ export function loadCompiledCss(api) {
 					return;
 				}
 
-				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
+				let cachedCss;
+				if (isBundledDev(this.environment)) {
+					const { filename } = svelteRequest;
+					this.addWatchFile(filename);
+					cachedCss = await api.bundledDevCss.get(this.environment, filename);
+					for (const dep of api.bundledDevCss.dependencies(this.environment, filename)) {
+						this.addWatchFile(dep);
+					}
+				}
+				cachedCss ??= this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
 				if (!cachedCss) {
 					// some module IDs have a ?v=... query string suffix in addition to the
 					// filename. We can retrieve this by running resolve again
