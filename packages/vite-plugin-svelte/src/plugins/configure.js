@@ -30,8 +30,8 @@ export function configure(api, inlineOptions) {
 	 */
 	let preOptions;
 
-	/** @type {Plugin} */
-	return {
+	/** @type {Plugin & { devtools: unknown }} */
+	const plugin = {
 		name: 'vite-plugin-svelte:config',
 		api,
 		// make sure it runs first
@@ -82,6 +82,17 @@ export function configure(api, inlineOptions) {
 		configureServer(server) {
 			const { options } = api;
 			options.server = server;
+		},
+
+		devtools: {
+			suggestions: [
+				{
+					package: '@sveltejs/vite-devtools-svelte',
+					title: 'Svelte DevTools',
+					icon: 'proicons:svelte'
+				}
+			]
 		}
 	};
+	return plugin;
 }
