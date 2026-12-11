@@ -16,12 +16,10 @@ export function isBundledDev(environment) {
 const key = (environment, filename) => `${environment.name}:${filename}`;
 
 /**
- * Stores the CSS of the last compile, per environment and component.
- *
+ * Keeps track of compiled CSS, and when its dependencies have changed.
  * Bundled dev loads the virtual css module before its changed component is
- * compiled, so `get` waits for that compile.
- *
- * A component also counts as changed when a file its preprocessors read has changed.
+ * compiled, so `get` waits for that compile. A component also counts as changed
+ * when a file its preprocessors read has changed.
  */
 export class BundledDevCss {
 	/** @type {Map<string, Code>} */
