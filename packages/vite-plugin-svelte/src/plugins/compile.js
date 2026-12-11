@@ -53,17 +53,27 @@ export function compile(api) {
 					}
 					throw toRollupError(e, options);
 				}
+
 				if (bundledDev) {
-					const { compiled, filename, cssId } = compileData;
-					let hasCss = !!compiled.css?.code.trim();
-					if (!hasCss && api.bundledDevCss.has(this.environment, filename)) {
-						// the browser keeps the css of a module that is no longer imported
-						compiled.css = { code: '', map: /** @type {any} */ (null), hasGlobal: false };
-						compiled.js.code += `\nimport ${JSON.stringify(cssId)};\n`;
+					let hasCss = !!compileData.compiled.css?.code.trim();
+
+					// Vite's bundled dev currently doesn't prune styles when a style block
+					// is removed, so we need to handle this ourselves for now.
+					// See https://github.com/vitejs/vite/issues/23028 "A module that is no longer imported is not pruned."
+					if (!hasCss && api.bundledDevCss.has(this.environment, compileData.filename)) {
+						compileData.compiled.css = {
+							code: '',
+							// @ts-expect-error
+							map: null,
+							hasGlobal: false
+						};
+						compileData.compiled.js.code += `\nimport ${JSON.stringify(compileData.cssId)};\n`;
 						hasCss = true;
 					}
-					api.bundledDevCss.compiled(this.environment, filename, hasCss);
+
+					api.bundledDevCss.compiled(this.environment, compileData.filename, hasCss);
 				}
+
 				if (compileData.compiled?.warnings) {
 					logCompilerWarnings(svelteRequest, compileData.compiled.warnings, options);
 				}
