@@ -7,7 +7,7 @@ const IS_WINDOWS = process.platform === 'win32';
  * https://tc39.es/ecma426/#sec-source-map-format
  * @typedef {{
  *  file?: string;
- *  sources?: (string | null | undefined)[];
+ *  sources?: (string | null)[];
  *  sourceRoot?: string;
  * }} SourceMapFileRefs
  */
@@ -27,7 +27,7 @@ export function mapToRelative(map, filename) {
 	const sourceRoot = map.sourceRoot;
 	const dirname = path.dirname(filename);
 
-	/** @type {(s: string | null | undefined) => string | null | undefined} */
+	/** @type {(s: string | null) => string | null} */
 	const toRelative = (s) => {
 		if (!s) {
 			return s;
