@@ -28,7 +28,7 @@ export function loadCompiledCss(api) {
 
 		watchChange(id, { event }) {
 			if (event !== 'delete' && isBundledDev(this.environment)) {
-				// on Windows the watcher reports backslash paths, without this style edits show up one save late
+				// the watcher reports backslash paths on Windows, without normalizing them style edits show up one save late
 				api.bundledDevCss.changed(this.environment, normalizePath(id));
 			}
 		},
