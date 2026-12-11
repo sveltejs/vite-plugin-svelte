@@ -49,7 +49,8 @@ export function compile(api) {
 					);
 				} catch (e) {
 					if (bundledDev) {
-						api.bundledDevCss.compiled(this.environment, svelteRequest.filename);
+						// the component failed to compile, so end the wait for its css
+						api.bundledDevCss.compiled(this.environment, svelteRequest.filename, false);
 					}
 					throw toRollupError(e, options);
 				}

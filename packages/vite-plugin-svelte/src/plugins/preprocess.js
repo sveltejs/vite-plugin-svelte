@@ -100,8 +100,8 @@ export function preprocess(api) {
 					return result;
 				} catch (e) {
 					if (bundledDev) {
-						// the component is not compiled so nothing else ends the wait for its css
-						api.bundledDevCss.compiled(this.environment, svelteRequest.filename);
+						// the component failed to compile, so end the wait for its css
+						api.bundledDevCss.compiled(this.environment, svelteRequest.filename, false);
 					}
 					throw toRollupError(e, options);
 				}

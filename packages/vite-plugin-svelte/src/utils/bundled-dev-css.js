@@ -79,7 +79,7 @@ export class BundledDevCss {
 	/**
 	 * @param {Environment} environment
 	 * @param {string} filename
-	 * @param {boolean} [hasCss] omitted when the compile failed or the component has no CSS
+	 * @param {boolean} hasCss false when the compile failed or the component has no CSS
 	 */
 	compiled(environment, filename, hasCss) {
 		const k = key(environment, filename);
