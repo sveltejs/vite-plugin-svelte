@@ -28,7 +28,6 @@ export function loadCompiledCss(api) {
 
 		watchChange(id, { event }) {
 			if (event !== 'delete' && isBundledDev(this.environment)) {
-				// the watcher reports backslash paths on Windows, without normalizing them style edits show up one save late
 				api.bundledDevCss.changed(this.environment, normalizePath(id));
 			}
 		},
@@ -57,6 +56,7 @@ export function loadCompiledCss(api) {
 						this.addWatchFile(dep);
 					}
 				}
+
 				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
 				if (!cachedCss) {
 					// some module IDs have a ?v=... query string suffix in addition to the
