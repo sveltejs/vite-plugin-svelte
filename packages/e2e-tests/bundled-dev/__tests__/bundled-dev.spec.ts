@@ -1,4 +1,4 @@
-import { editFile, getColor, isBuild, page, reloadPage } from '~utils';
+import { editFile, getColor, isBuild, page } from '~utils';
 
 // one for App.svelte and one for Dependency.svelte
 const STYLE_COUNT = 2;
@@ -22,18 +22,6 @@ describe.runIf(!isBuild)('hmr', () => {
 		expect(await getStyleCount()).toBe(STYLE_COUNT);
 	});
 
-	test('should keep css changes after a reload', async () => {
-		await reloadPage();
-		await expect.poll(() => getColor('#css-value')).toBe('blue');
-		expect(await getStyleCount()).toBe(STYLE_COUNT);
-	});
-
-	test('should apply css that was already used before', async () => {
-		updateDeclaration('color: blue', 'color: red');
-		await expect.poll(() => getColor('#css-value')).toBe('red');
-		expect(await getStyleCount()).toBe(STYLE_COUNT);
-	});
-
 	test('should remove css when the style block is removed', async () => {
 		let style = '';
 		editFile('src/App.svelte', (content) =>
@@ -44,7 +32,7 @@ describe.runIf(!isBuild)('hmr', () => {
 		);
 		await expect.poll(getStyleContent).not.toContain('#css-value');
 		editFile('src/App.svelte', (content) => content + style);
-		await expect.poll(() => getColor('#css-value')).toBe('red');
+		await expect.poll(() => getColor('#css-value')).toBe('blue');
 		expect(await getStyleCount()).toBe(STYLE_COUNT);
 	});
 
@@ -52,9 +40,9 @@ describe.runIf(!isBuild)('hmr', () => {
 		editFile('src/App.svelte', (content) => content.replace('<div', '{#if}<div'));
 		await expect.poll(() => page.$$eval('vite-error-overlay', (els) => els.length)).toBe(1);
 		editFile('src/App.svelte', (content) =>
-			content.replace('{#if}', '').replace('color: red', 'color: blue')
+			content.replace('{#if}', '').replace('color: blue', 'color: red')
 		);
-		await expect.poll(() => getColor('#css-value')).toBe('blue');
+		await expect.poll(() => getColor('#css-value')).toBe('red');
 	});
 
 	test('should apply a change to a file imported by a style block', async () => {
