@@ -13,6 +13,7 @@ import { arraify } from '../utils/options.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { normalizePath } from 'vite';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 /**
  * @param {PluginAPI} api
@@ -69,13 +70,22 @@ export function preprocess(api) {
 				if (!svelteRequest) {
 					return;
 				}
+				const bundledDev = isBundledDev(this.environment);
 				try {
 					const preprocessed = await preprocessSvelte(svelteRequest, code, options);
 					dependenciesCache?.update(svelteRequest, preprocessed?.dependencies ?? []);
+					if (bundledDev) {
+						api.bundledDevCss.preprocessed(
+							this.environment,
+							svelteRequest.filename,
+							(preprocessed?.dependencies ?? []).map((dep) => normalizePath(dep))
+						);
+					}
 					if (!preprocessed) {
 						return;
 					}
-					if (options.isBuild && this.environment.config.build.watch && preprocessed.dependencies) {
+					const isBuildWatch = options.isBuild && this.environment.config.build.watch;
+					if ((isBuildWatch || bundledDev) && preprocessed.dependencies) {
 						for (const dep of preprocessed.dependencies) {
 							this.addWatchFile(dep);
 						}
@@ -89,6 +99,10 @@ export function preprocess(api) {
 					}
 					return result;
 				} catch (e) {
+					if (bundledDev) {
+						// the component failed to compile, so end the wait for its css
+						api.bundledDevCss.compiled(this.environment, svelteRequest.filename, false);
+					}
 					throw toRollupError(e, options);
 				}
 			}

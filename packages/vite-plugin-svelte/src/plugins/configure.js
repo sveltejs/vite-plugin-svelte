@@ -16,6 +16,7 @@ import {
 } from '../utils/options.js';
 import { buildIdFilter, buildIdParser } from '../utils/id.js';
 import { createCompileSvelte } from '../utils/compile.js';
+import { BundledDevCss } from '../utils/bundled-dev-css.js';
 
 /**
  * @param {Partial<Options>} [inlineOptions]
@@ -65,6 +66,7 @@ export function configure(api, inlineOptions) {
 				api.filter = buildIdFilter(options);
 				api.idParser = buildIdParser(options);
 				api.compileSvelte = createCompileSvelte();
+				api.bundledDevCss = new BundledDevCss();
 				log.debug('resolved options', api.options, 'config');
 			}
 		},

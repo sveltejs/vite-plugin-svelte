@@ -1,8 +1,10 @@
 /** @import { PluginAPI } from '../types/plugin-api.js' */
 /** @import { Plugin } from 'vite' */
 
+import { normalizePath } from 'vite';
 import { log } from '../utils/log.js';
 import { SVELTE_VIRTUAL_STYLE_ID_REGEX } from '../utils/constants.js';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 const filter = { id: SVELTE_VIRTUAL_STYLE_ID_REGEX };
 
@@ -24,6 +26,12 @@ export function loadCompiledCss(api) {
 			useLocalCache = isDev || isBuildWatch;
 		},
 
+		watchChange(id, { event }) {
+			if (event !== 'delete' && isBundledDev(this.environment)) {
+				api.bundledDevCss.changed(this.environment, normalizePath(id));
+			}
+		},
+
 		resolveId: {
 			filter, // same filter in load to ensure minimal work
 			handler(id) {
@@ -38,6 +46,22 @@ export function loadCompiledCss(api) {
 				const svelteRequest = api.idParser(id, ssr);
 				if (!svelteRequest) {
 					return;
+				}
+
+				if (isBundledDev(this.environment)) {
+					const { filename } = svelteRequest;
+					// The bundler currently doesn't reload a ?query module when its file
+					// changes, so we need to track them manually for now
+					// see https://github.com/rolldown/rolldown/issues/10962
+					this.addWatchFile(filename);
+					// The css currently loads before the component recompiles, so we need
+					// this workaround to wait for it to finish.
+					// We can remove this once Vite starts using Rolldown 1.5.0
+					// see https://github.com/rolldown/rolldown/issues/11054
+					await api.bundledDevCss.wait(this.environment, filename);
+					for (const dep of api.bundledDevCss.dependencies(this.environment, filename)) {
+						this.addWatchFile(dep);
+					}
 				}
 
 				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
