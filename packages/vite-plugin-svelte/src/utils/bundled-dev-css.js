@@ -1,4 +1,3 @@
-/** @import { Code } from '../types/compile.js' */
 /** @import { Environment } from 'vite' */
 
 /**
@@ -16,14 +15,17 @@ export function isBundledDev(environment) {
 const key = (environment, filename) => `${environment.name}:${filename}`;
 
 /**
- * Keeps track of compiled CSS, and when its dependencies have changed.
+ * Keeps track of which components have CSS, and when its dependencies have changed.
  * Bundled dev loads the virtual css module before its changed component is
- * compiled, so `get` waits for that compile. A component also counts as changed
+ * compiled, so `wait` waits for that compile. A component also counts as changed
  * when a file its preprocessors read has changed.
  */
 export class BundledDevCss {
-	/** @type {Map<string, Code>} */
-	#css = new Map();
+	/**
+	 * components that have had CSS, per environment
+	 * @type {Set<string>}
+	 */
+	#css = new Set();
 
 	/** @type {Map<string, { promise: Promise<void>, resolve: () => void }>} */
 	#compiling = new Map();
@@ -81,18 +83,19 @@ export class BundledDevCss {
 	/**
 	 * @param {Environment} environment
 	 * @param {string} filename
-	 * @param {Code} [code] omitted when the compile failed or the component has no CSS
+	 * @param {boolean} [hasCss] omitted when the compile failed or the component has no CSS
 	 */
-	compiled(environment, filename, code) {
+	compiled(environment, filename, hasCss) {
 		const k = key(environment, filename);
-		if (code) {
-			this.#css.set(k, code);
+		if (hasCss) {
+			this.#css.add(k);
 		}
 		this.#compiling.get(k)?.resolve();
 		this.#compiling.delete(k);
 	}
 
 	/**
+	 * Whether the component has had CSS
 	 * @param {Environment} environment
 	 * @param {string} filename
 	 */
@@ -101,12 +104,11 @@ export class BundledDevCss {
 	}
 
 	/**
+	 * Waits for a compile in progress
 	 * @param {Environment} environment
 	 * @param {string} filename
 	 */
-	async get(environment, filename) {
-		const k = key(environment, filename);
-		await this.#compiling.get(k)?.promise;
-		return this.#css.get(k);
+	async wait(environment, filename) {
+		await this.#compiling.get(key(environment, filename))?.promise;
 	}
 }

@@ -28,7 +28,7 @@ export function loadCompiledCss(api) {
 
 		watchChange(id, { event }) {
 			if (event !== 'delete' && isBundledDev(this.environment)) {
-				// the watcher reports native paths, the css is stored by module id
+				// the watcher reports native paths, components are tracked by module id
 				api.bundledDevCss.changed(this.environment, normalizePath(id));
 			}
 		},
@@ -49,16 +49,15 @@ export function loadCompiledCss(api) {
 					return;
 				}
 
-				let cachedCss;
 				if (isBundledDev(this.environment)) {
 					const { filename } = svelteRequest;
 					this.addWatchFile(filename);
-					cachedCss = await api.bundledDevCss.get(this.environment, filename);
+					await api.bundledDevCss.wait(this.environment, filename);
 					for (const dep of api.bundledDevCss.dependencies(this.environment, filename)) {
 						this.addWatchFile(dep);
 					}
 				}
-				cachedCss ??= this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
+				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
 				if (!cachedCss) {
 					// some module IDs have a ?v=... query string suffix in addition to the
 					// filename. We can retrieve this by running resolve again

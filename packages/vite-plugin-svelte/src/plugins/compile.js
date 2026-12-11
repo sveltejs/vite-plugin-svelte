@@ -55,13 +55,14 @@ export function compile(api) {
 				}
 				if (bundledDev) {
 					const { compiled, filename, cssId } = compileData;
-					let css = compiled.css?.code.trim() ? compiled.css : undefined;
-					if (!css && api.bundledDevCss.has(this.environment, filename)) {
+					let hasCss = !!compiled.css?.code.trim();
+					if (!hasCss && api.bundledDevCss.has(this.environment, filename)) {
 						// the browser keeps the css of a module that is no longer imported
-						css = compiled.css = { code: '', map: /** @type {any} */ (null), hasGlobal: false };
+						compiled.css = { code: '', map: /** @type {any} */ (null), hasGlobal: false };
 						compiled.js.code += `\nimport ${JSON.stringify(cssId)};\n`;
+						hasCss = true;
 					}
-					api.bundledDevCss.compiled(this.environment, filename, css);
+					api.bundledDevCss.compiled(this.environment, filename, hasCss);
 				}
 				if (compileData.compiled?.warnings) {
 					logCompilerWarnings(svelteRequest, compileData.compiled.warnings, options);
