@@ -65,11 +65,7 @@ export class BundledDevCss {
 	 */
 	preprocessed(environment, filename, files) {
 		const k = key(environment, filename);
-		if (files.length > 0) {
-			this.#dependencies.set(k, files);
-		} else {
-			this.#dependencies.delete(k);
-		}
+		this.#dependencies.set(k, files);
 	}
 
 	/**
