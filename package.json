@@ -24,7 +24,7 @@
     "generate:types-staged": "pnpm generate:types && :"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "1.0.1",
+    "@changesets/changelog-github": "2.0.1",
     "@changesets/cli": "^3.0.0",
     "@eslint/js": "^10.0.1",
     "@eslint/markdown": "^7.5.1",
@@ -57,7 +57,7 @@
     "*": "prettier --cache --ignore-path .gitignore --ignore-unknown --write",
     "packages/*/src/**/*": "pnpm generate:types-staged"
   },
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@10.34.10",
   "engines": {
     "pnpm": "^10.2.0",
     "node": "^20.19 || ^22.12 || >=24"
