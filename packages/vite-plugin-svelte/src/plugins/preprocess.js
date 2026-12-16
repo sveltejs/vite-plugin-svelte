@@ -78,7 +78,7 @@ export function preprocess(api) {
 						api.bundledDevCss.preprocessed(
 							this.environment,
 							svelteRequest.filename,
-							(preprocessed?.dependencies ?? []).map((dep) => normalizePath(dep))
+							preprocessed?.dependencies ?? []
 						);
 					}
 					if (!preprocessed) {
@@ -99,10 +99,6 @@ export function preprocess(api) {
 					}
 					return result;
 				} catch (e) {
-					if (bundledDev) {
-						// the component failed to compile, so end the wait for its css
-						api.bundledDevCss.compiled(this.environment, svelteRequest.filename, false);
-					}
 					throw toRollupError(e, options);
 				}
 			}

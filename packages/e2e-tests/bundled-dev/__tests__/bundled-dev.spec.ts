@@ -1,4 +1,10 @@
+import { version } from 'vite';
 import { editFile, getColor, isBuild, page } from '~utils';
+
+// older versions can't wait for the component in `load`, so the page gets the previous css
+// TODO remove once the vite peer dependency is 8.4.4 or higher
+const [major, minor, patch] = version.split('.').map((part) => parseInt(part, 10));
+const CAN_HMR = major > 8 || (major === 8 && (minor > 4 || (minor === 4 && patch >= 4)));
 
 // one for App.svelte and one for Dependency.svelte
 const STYLE_COUNT = 2;
@@ -15,7 +21,7 @@ test('should render App', async () => {
 	await expect.poll(() => getColor('#dependency-value')).toBe('red');
 });
 
-describe.runIf(!isBuild)('hmr', () => {
+describe.runIf(!isBuild && CAN_HMR)('hmr', () => {
 	test('should apply a changed css value', async () => {
 		updateDeclaration('color: red', 'color: blue');
 		await expect.poll(() => getColor('#css-value')).toBe('blue');
