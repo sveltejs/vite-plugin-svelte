@@ -13,6 +13,7 @@ import {
 	reloadPage,
 	readFileContent,
 	HAS_SVELTE_CUSTOM_RENDERER,
+	SVELTE_DEPENDS_ON_CLSX,
 	getServerErrors
 } from '~utils';
 
@@ -353,12 +354,14 @@ describe('kit-node', () => {
 					'@sveltejs/kit > devalue',
 					'@sveltejs/kit > esm-env',
 					'svelte/reactivity/window',
-					'svelte > clsx',
 					'svelte/attachments',
 					'svelte/internal/flags/async',
 					'svelte/internal/flags/legacy',
 					'svelte/internal/flags/tracing'
 				];
+				if (SVELTE_DEPENDS_ON_CLSX) {
+					expectedIncludes.push('svelte > clsx');
+				}
 				if (HAS_SVELTE_CUSTOM_RENDERER) {
 					expectedIncludes.push(
 						'svelte/internal/flags/custom-renderer',

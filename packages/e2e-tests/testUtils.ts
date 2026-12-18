@@ -12,6 +12,9 @@ import { chromium, type ElementHandle, type Page } from 'playwright-core';
 import { beforeAll, onTestFailed, type RunnerTestFile } from 'vitest';
 
 import { VERSION } from 'svelte/compiler';
+import sveltePkg from 'svelte/package.json' with { type: 'json' };
+
+export const SVELTE_DEPENDS_ON_CLSX = 'clsx' in sveltePkg.dependencies;
 
 const [SVELTE_MAJOR, SVELTE_MINOR] = VERSION.split('.').map(Number);
 // TODO remove once the svelte peer dependency is 5.59 or higher
