@@ -5,6 +5,7 @@ import {
 	getText,
 	isBuild,
 	readVitePrebundleMetadata,
+	SVELTE_DEPENDS_ON_CLSX,
 	waitForServerRestartAndPageReload
 } from '~utils';
 
@@ -42,7 +43,7 @@ if (!isBuild) {
 		expect(optimizedPaths).toContain('e2e-test-dep-svelte-nested');
 		expect(optimizedPaths).toContain('e2e-test-dep-svelte-module');
 		expect(optimizedPaths).toContain('svelte');
-		expect(optimizedPaths).toContain('svelte > clsx');
+		expect(optimizedPaths.includes('svelte > clsx')).toBe(SVELTE_DEPENDS_ON_CLSX);
 	});
 
 	test('should not optimize excluded svelte dependencies', () => {
