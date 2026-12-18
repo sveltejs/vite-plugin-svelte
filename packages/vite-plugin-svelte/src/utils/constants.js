@@ -5,7 +5,7 @@ const sveltePkg = createRequire(import.meta.url)('svelte/package.json');
 
 // list of svelte runtime dependencies to optimize together with svelte itself
 export const SVELTE_RUNTIME_DEPENDENCIES = /** @type {const} */ ([
-	// a dependency of svelte from 5.16.0 until 5.62.0
+	// a dependency of svelte from 5.16.0, removed later
 	'clsx' // avoids dev server restart after page load with npm + vite6 (see #1067)
 ]).filter((dep) => !!(/** @type {Record<string, string>} */ (sveltePkg.dependencies)?.[dep]));
 
