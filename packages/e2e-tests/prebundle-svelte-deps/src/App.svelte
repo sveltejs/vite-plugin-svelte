@@ -5,7 +5,8 @@
 	import { Message as Nested } from 'e2e-test-dep-svelte-nested';
 	import { setSomeContext } from 'e2e-test-dep-svelte-api-only';
 	import { getContext } from 'svelte';
-	import { Counter } from 'e2e-test-dep-svelte-module';
+	import { Counter, createTypedCounter } from 'e2e-test-dep-svelte-module';
+	const typedCounter = createTypedCounter(1);
 	setSomeContext();
 	const apiOnlyLoaded = !!getContext('svelte-api-only');
 </script>
@@ -29,5 +30,8 @@
 	</div>
 	<div id="module">
 		<Counter />
+	</div>
+	<div id="module-ts">
+		<button onclick={typedCounter.increment}>typed count is {typedCounter.count}</button>
 	</div>
 </main>
