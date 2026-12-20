@@ -117,7 +117,9 @@ function createPreprocessSvelte(options, resolvedConfig) {
 		let preprocessed;
 		if (preprocessors && preprocessors.length > 0) {
 			try {
-				preprocessed = await svelte.preprocess(code, preprocessors, { filename }); // full filename here so postcss works
+				preprocessed = await (options.compiler ?? svelte).preprocess(code, preprocessors, {
+					filename
+				}); // full filename here so postcss works
 			} catch (e) {
 				e.message = `Error while preprocessing ${filename}${e.message ? ` - ${e.message}` : ''}`;
 				throw e;

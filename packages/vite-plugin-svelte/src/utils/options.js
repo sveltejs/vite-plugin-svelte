@@ -45,6 +45,7 @@ const allowedPluginOptions = new Set([
 	'prebundleSvelteLibraries',
 	'inspector',
 	'dynamicCompileOptions',
+	'compiler',
 	'experimental'
 ]);
 

@@ -255,6 +255,26 @@ A [picomatch pattern](https://github.com/micromatch/picomatch), or array of patt
   });
   ```
 
+### compiler
+
+- **Type:** `Pick<typeof import('svelte/compiler'), 'compile' | 'compileModule' | 'preprocess'>`
+- **Default:** `svelte/compiler`
+
+  A module to use in place of `svelte/compiler`, for example an alternative implementation of the Svelte compiler or a wrapper that measures it. Its `compile`, `compileModule` and `preprocess` are called with the same arguments and must return the same results as those of `svelte/compiler`.
+
+  The output still runs on the installed `svelte` package, so the module must target the same Svelte version.
+
+  **Example:**
+
+  ```js
+  // vite.config.js
+  import * as compiler from 'my-svelte-compiler';
+
+  export default defineConfig({
+    plugins: [svelte({ compiler })]
+  });
+  ```
+
 ## Experimental options
 
 These options are considered experimental and breaking changes to them can occur in any release! Specify them under the `experimental` option.

@@ -173,7 +173,9 @@ async function compileSvelte(options, { filename, code }, generate, environment,
 
 	if (options.preprocess) {
 		try {
-			preprocessed = await svelte.preprocess(code, options.preprocess, { filename });
+			preprocessed = await (options.compiler ?? svelte).preprocess(code, options.preprocess, {
+				filename
+			});
 		} catch (e) {
 			e.message = `Error while preprocessing ${filename}${e.message ? ` - ${e.message}` : ''}`;
 			throw e;
@@ -208,7 +210,7 @@ async function compileSvelte(options, { filename, code }, generate, environment,
 			}
 		: compileOptions;
 	const endStat = statsCollection?.start(filename);
-	const compiled = svelte.compile(finalCode, finalCompileOptions);
+	const compiled = (options.compiler ?? svelte).compile(finalCode, finalCompileOptions);
 	if (endStat) {
 		endStat();
 	}
@@ -227,7 +229,7 @@ async function compileSvelte(options, { filename, code }, generate, environment,
  */
 async function compileSvelteModule(options, { filename, code }, generate, statsCollection) {
 	const endStat = statsCollection?.start(filename);
-	const compiled = svelte.compileModule(code, {
+	const compiled = (options.compiler ?? svelte).compileModule(code, {
 		dev: options.compilerOptions?.dev ?? true, // default to dev: true because prebundling is only used in dev
 		filename,
 		generate
@@ -244,6 +246,7 @@ async function compileSvelteModule(options, { filename, code }, generate, statsC
 // List of options that changes the prebundling result
 /** @type {(keyof ResolvedOptions)[]} */
 const PREBUNDLE_SENSITIVE_OPTIONS = [
+	'compiler',
 	'compilerOptions',
 	'configFile',
 	'experimental',

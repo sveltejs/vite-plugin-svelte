@@ -92,6 +92,22 @@ declare module '@sveltejs/vite-plugin-svelte' {
 		}) => Promise<Partial<CompileOptions> | void> | Partial<CompileOptions> | void;
 
 		/**
+		 * A module to use in place of `svelte/compiler`. Its `compile`, `compileModule` and `preprocess`
+		 * are called with the same arguments and must return the same results as those of `svelte/compiler`.
+		 *
+		 * The output still runs on the installed `svelte` package, so the module must target the same version.
+		 *
+		 * @example
+		 * ```
+		 * import * as compiler from 'my-svelte-compiler';
+		 *
+		 * svelte({ compiler });
+		 * ```
+		 * @default `svelte/compiler`
+		 */
+		compiler?: Pick<typeof import('svelte/compiler'), 'compile' | 'compileModule' | 'preprocess'>;
+
+		/**
 		 * These options are considered experimental and breaking changes to them can occur in any release
 		 */
 		experimental?: ExperimentalOptions;
