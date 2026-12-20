@@ -63,7 +63,6 @@ describe('createCompileSvelte', () => {
 					normalizedFilename: 'some/File.svelte'
 				},
 				'<div />',
-				// @ts-expect-error only compile is called here
 				{ ...options, compiler: { compile } }
 			);
 

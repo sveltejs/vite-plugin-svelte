@@ -19,7 +19,7 @@ test('compiles dependencies with the compiler option', async () => {
 	]);
 	expect(await getText(local)).toBe('local count from custom compiler is 0');
 	await shared.click();
-	expect(await getText(shared)).toBe('shared count is 10');
+	await expect.poll(() => getText(shared)).toBe('shared count is 10');
 });
 
 test.skipIf(isBuild)('prebundles the dependency', () => {

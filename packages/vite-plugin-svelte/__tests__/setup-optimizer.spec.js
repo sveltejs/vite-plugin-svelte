@@ -1,41 +1,37 @@
 import { describe, it, expect } from 'vitest';
 import { setupOptimizer } from '../src/plugins/setup-optimizer.js';
 
+const compiler = { compile() {}, compileModule() {}, preprocess() {} };
+
 /**
+ * The names of the prebundle plugins, which Vite puts in each environment's optimizer cache key,
+ * after the config is resolved with `options`
  * @param {Record<string, unknown>} options
  */
-function setup(options) {
+function names(options) {
 	const api = /** @type {any} */ ({});
 	const plugin = /** @type {any} */ (setupOptimizer(api));
-	const { optimizeDeps } = plugin.configEnvironment('client', { consumer: 'client' });
+	const { optimizeDeps } = plugin.configEnvironment('ssr', { consumer: 'server' });
 	api.options = options;
-	return { plugin, names: () => optimizeDeps.rolldownOptions.plugins.map((p) => p.name) };
+	plugin.configResolved({ optimizeDeps: {}, environments: {} });
+	return optimizeDeps.rolldownOptions.plugins.map((/** @type {any} */ p) => p.name);
 }
 
 describe('setupOptimizer', () => {
-	it('names the prebundle plugins after a custom compiler, which keys each environment cache', () => {
-		const compiler = { compile() {}, compileModule() {}, preprocess() {} };
-		expect(setup({}).names()).toEqual([
+	it('keeps the prebundle cache key without a custom compiler', () => {
+		expect(names({})).toEqual([
 			'vite-plugin-svelte:optimize',
 			'vite-plugin-svelte:optimize-module'
 		]);
-		expect(setup({ compiler }).names()).toEqual([
-			'vite-plugin-svelte:optimize:custom-compiler',
-			'vite-plugin-svelte:optimize-module:custom-compiler'
-		]);
+		expect(names({ prebundleSvelteLibraries: false })).toEqual(names({}));
 	});
 
-	it('prebundles again with a custom compiler even without prebundleSvelteLibraries', async () => {
-		const compiler = { compile() {}, compileModule() {}, preprocess() {} };
-		const { plugin } = setup({ compiler, prebundleSvelteLibraries: false });
-		const config = {
-			optimizeDeps: {},
-			environments: { client: { optimizeDeps: {} }, ssr: { optimizeDeps: {} } }
-		};
-		plugin.configResolved(config);
-		await plugin.buildStart();
-		expect(config.optimizeDeps).toEqual({ force: true });
-		expect(config.environments.client.optimizeDeps).toEqual({ force: true });
-		expect(config.environments.ssr.optimizeDeps).toEqual({ force: true });
+	it('changes the prebundle cache key on every start with a custom compiler', () => {
+		for (const prebundleSvelteLibraries of [true, false]) {
+			const first = names({ compiler, prebundleSvelteLibraries });
+			const second = names({ compiler, prebundleSvelteLibraries });
+			expect(first).not.toEqual(names({}));
+			expect(second).not.toEqual(first);
+		}
 	});
 });
