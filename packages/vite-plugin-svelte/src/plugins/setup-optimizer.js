@@ -58,10 +58,14 @@ export function setupOptimizer(api) {
 			viteConfig = c;
 		},
 		async buildStart() {
-			if (!api.options.prebundleSvelteLibraries) return;
-			const changed = await svelteMetadataChanged(viteConfig.cacheDir, api.options);
-			// a custom compiler has no reliable cache key, so prebundle again on every start
-			if (changed || api.options.compiler) {
+			// A custom compiler has no reliable cache key, so prebundle again on every start. This also
+			// applies without prebundleSvelteLibraries, because an explicit optimizeDeps.include still
+			// prebundles a Svelte library.
+			const force =
+				!!api.options.compiler ||
+				(!!api.options.prebundleSvelteLibraries &&
+					(await svelteMetadataChanged(viteConfig.cacheDir, api.options)));
+			if (force) {
 				// Force Vite to optimize again. Although we mutate the config here, it works because
 				// Vite's optimizer runs after `buildStart()`. Each environment reads its own `optimizeDeps`.
 				viteConfig.optimizeDeps.force = true;
@@ -90,7 +94,11 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components) {
 
 	/**@type {Rolldown.Plugin}*/
 	const plugin = {
-		name
+		// Vite puts these names in each environment's optimizer cache key, so switching to or from a
+		// custom compiler prebundles that environment again, even one that did not run in between.
+		get name() {
+			return api.options?.compiler ? `${name}:custom-compiler` : name;
+		}
 	};
 
 	plugin.options = (opts) => {
@@ -295,10 +303,6 @@ function generateSvelteMetadata(options) {
 	const metadata = {};
 	for (const key of PREBUNDLE_SENSITIVE_OPTIONS) {
 		metadata[key] = options[key];
-	}
-	// only whether one is set, so that going back to svelte/compiler prebundles again
-	if (options.compiler) {
-		metadata.compiler = true;
 	}
 	return metadata;
 }
