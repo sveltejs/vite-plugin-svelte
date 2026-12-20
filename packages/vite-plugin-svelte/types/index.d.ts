@@ -97,6 +97,8 @@ declare module '@sveltejs/vite-plugin-svelte' {
 		 *
 		 * The output still runs on the installed `svelte` package, so the module must target the same version.
 		 *
+		 * While it is set, Vite prebundles dependencies again on every dev server start.
+		 *
 		 * @example
 		 * ```
 		 * import * as compiler from 'my-svelte-compiler';

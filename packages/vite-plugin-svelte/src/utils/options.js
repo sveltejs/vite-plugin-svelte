@@ -190,19 +190,32 @@ function isPlainObject(value) {
 /**
  * merge option objects into a new object, later ones win.
  * Plain objects are merged recursively and never shared with a source, so the result can be mutated.
- * Every other value (arrays, functions, class instances) replaces the previous one as is
+ * Every other value (arrays, functions, class instances) replaces the previous one as is.
+ * The top-level `compiler` is one value too: merging two would mix their functions, and copying one walks every export
  *
  * @param {(Record<string, any> | false | null | undefined)[]} sources
  * @returns {Record<string, any>}
  */
 export function merge(...sources) {
+	return mergeSources(sources, ['compiler']);
+}
+
+/**
+ * @param {(Record<string, any> | false | null | undefined)[]} sources
+ * @param {string[]} [values] keys whose values are kept as is
+ * @returns {Record<string, any>}
+ */
+function mergeSources(sources, values = []) {
 	/** @type {Record<string, any>} */
 	let result = {};
 	for (const source of sources) {
 		if (!source) continue;
 		const nested = Object.entries(source)
-			.filter(([, value]) => isPlainObject(value))
-			.map(([key, value]) => [key, merge(isPlainObject(result[key]) && result[key], value)]);
+			.filter(([key, value]) => !values.includes(key) && isPlainObject(value))
+			.map(([key, value]) => [
+				key,
+				mergeSources([isPlainObject(result[key]) && result[key], value])
+			]);
 		result = { ...result, ...source, ...Object.fromEntries(nested) };
 	}
 	return result;

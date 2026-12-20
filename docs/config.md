@@ -264,6 +264,8 @@ A [picomatch pattern](https://github.com/micromatch/picomatch), or array of patt
 
   The output still runs on the installed `svelte` package, so the module must target the same Svelte version.
 
+  While it is set, Vite prebundles dependencies again on every dev server start, because the plugin cannot tell when the module changes.
+
   **Example:**
 
   ```js
