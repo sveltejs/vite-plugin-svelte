@@ -40,6 +40,15 @@ export function loadCompiledCss(api) {
 					return;
 				}
 
+				if (this.environment.mode === 'dev') {
+					// If the component was invalidated and is waiting to be recompiled, wait for it
+					// so we don't read the css from the previous compile.
+					const mod = this.environment.moduleGraph.getModuleById(svelteRequest.filename);
+					if (mod && !mod.transformResult) {
+						await this.environment.transformRequest(mod.url);
+					}
+				}
+
 				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
 				if (!cachedCss) {
 					// some module IDs have a ?v=... query string suffix in addition to the
