@@ -295,6 +295,22 @@ importers:
         specifier: ^8.0.12
         version: 8.4.2(@types/node@22.20.5)(sass@1.109.0)(stylus@0.64.0)(yaml@2.9.1)
 
+  packages/e2e-tests/custom-compiler:
+    dependencies:
+      e2e-test-dep-svelte-module:
+        specifier: file:../_test_dependencies/svelte-module
+        version: file:packages/e2e-tests/_test_dependencies/svelte-module
+    devDependencies:
+      '@sveltejs/vite-plugin-svelte':
+        specifier: workspace:^
+        version: link:../../vite-plugin-svelte
+      svelte:
+        specifier: ^5.60.0
+        version: 5.61.0(@typescript-eslint/types@8.75.0)
+      vite:
+        specifier: ^8.0.12
+        version: 8.4.2(@types/node@22.20.5)(sass@1.109.0)(stylus@0.64.0)(yaml@2.9.1)
+
   packages/e2e-tests/custom-extensions:
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
