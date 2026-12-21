@@ -5,6 +5,7 @@
 /** @import { CompileOptions } from 'svelte/compiler' */
 /** @import { Plugin, ResolvedConfig, Rolldown, UserConfig } from 'vite' */
 
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as svelte from 'svelte/compiler';
@@ -27,6 +28,11 @@ const optimizeSvelteModulePluginName = 'vite-plugin-svelte:optimize-module';
 export function setupOptimizer(api) {
 	/** @type {ResolvedConfig} */
 	let viteConfig;
+	/**
+	 * Changes with every resolved config while a custom compiler is set, see `rolldownOptimizerPlugin`
+	 * @type {string | undefined}
+	 */
+	let compilerCacheKey;
 
 	return {
 		name: 'vite-plugin-svelte:setup-optimizer',
@@ -41,10 +47,12 @@ export function setupOptimizer(api) {
 			};
 
 			// Add optimizer plugins to prebundle Svelte files.
+			/** @type {() => string | undefined} */
+			const cacheKey = () => compilerCacheKey;
 			optimizeDeps.rolldownOptions = {
 				plugins: [
-					rolldownOptimizerPlugin(api, name, consumer, true),
-					rolldownOptimizerPlugin(api, name, consumer, false)
+					rolldownOptimizerPlugin(api, name, consumer, true, cacheKey),
+					rolldownOptimizerPlugin(api, name, consumer, false, cacheKey)
 				]
 			};
 
@@ -56,14 +64,20 @@ export function setupOptimizer(api) {
 		},
 		configResolved(c) {
 			viteConfig = c;
+			compilerCacheKey = api.options.compiler
+				? `custom-compiler-${randomUUID().slice(0, 8)}`
+				: undefined;
 		},
 		async buildStart() {
 			if (!api.options.prebundleSvelteLibraries) return;
 			const changed = await svelteMetadataChanged(viteConfig.cacheDir, api.options);
 			if (changed) {
 				// Force Vite to optimize again. Although we mutate the config here, it works because
-				// Vite's optimizer runs after `buildStart()`.
+				// Vite's optimizer runs after `buildStart()`. Each environment reads its own `optimizeDeps`.
 				viteConfig.optimizeDeps.force = true;
+				for (const environment of Object.values(viteConfig.environments)) {
+					environment.optimizeDeps.force = true;
+				}
 			}
 		}
 	};
@@ -74,9 +88,10 @@ export function setupOptimizer(api) {
  * @param {string} environmentName
  * @param {'server'|'client'} consumer
  * @param {boolean} components
+ * @param {() => string | undefined} cacheKey
  * @return {Rolldown.Plugin}
  */
-function rolldownOptimizerPlugin(api, environmentName, consumer, components) {
+function rolldownOptimizerPlugin(api, environmentName, consumer, components, cacheKey) {
 	const name = components ? optimizeSveltePluginName : optimizeSvelteModulePluginName;
 	const statsName = components ? 'prebundle library components' : 'prebundle library modules';
 	const includeRe = components ? /^[^?#]+\.svelte(?:[?#]|$)/ : /^[^?#]+\.svelte\.[jt]s(?:[?#]|$)/;
@@ -86,7 +101,13 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components) {
 
 	/**@type {Rolldown.Plugin}*/
 	const plugin = {
-		name
+		// Vite puts these names in each environment's optimizer cache key. A custom compiler has no
+		// reliable key of its own, so while one is set every resolved config prebundles again, in every
+		// environment and whether or not buildStart runs before the optimizer.
+		get name() {
+			const key = cacheKey();
+			return key ? `${name}:${key}` : name;
+		}
 	};
 
 	plugin.options = (opts) => {
@@ -173,7 +194,9 @@ async function compileSvelte(options, { filename, code }, generate, environment,
 
 	if (options.preprocess) {
 		try {
-			preprocessed = await svelte.preprocess(code, options.preprocess, { filename });
+			preprocessed = await (options.compiler ?? svelte).preprocess(code, options.preprocess, {
+				filename
+			});
 		} catch (e) {
 			e.message = `Error while preprocessing ${filename}${e.message ? ` - ${e.message}` : ''}`;
 			throw e;
@@ -208,7 +231,7 @@ async function compileSvelte(options, { filename, code }, generate, environment,
 			}
 		: compileOptions;
 	const endStat = statsCollection?.start(filename);
-	const compiled = svelte.compile(finalCode, finalCompileOptions);
+	const compiled = (options.compiler ?? svelte).compile(finalCode, finalCompileOptions);
 	if (endStat) {
 		endStat();
 	}
@@ -227,7 +250,7 @@ async function compileSvelte(options, { filename, code }, generate, environment,
  */
 async function compileSvelteModule(options, { filename, code }, generate, statsCollection) {
 	const endStat = statsCollection?.start(filename);
-	const compiled = svelte.compileModule(code, {
+	const compiled = (options.compiler ?? svelte).compileModule(code, {
 		dev: options.compilerOptions?.dev ?? true, // default to dev: true because prebundling is only used in dev
 		filename,
 		generate

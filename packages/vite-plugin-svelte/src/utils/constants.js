@@ -5,8 +5,12 @@ const sveltePkg = createRequire(import.meta.url)('svelte/package.json');
 
 // list of svelte runtime dependencies to optimize together with svelte itself
 export const SVELTE_RUNTIME_DEPENDENCIES = /** @type {const} */ ([
+	// a dependency of svelte from 5.16.0
 	'clsx' // avoids dev server restart after page load with npm + vite6 (see #1067)
-]).filter((dep) => !!sveltePkg.dependencies?.[dep]);
+]).filter(
+	// cast the literal package.json type as it fails the type check once svelte drops a dependency
+	(dep) => !!(/** @type {Record<string, string>} */ (sveltePkg.dependencies)?.[dep])
+);
 
 export const SVELTE_IMPORTS = Object.entries(sveltePkg.exports)
 	.filter(([name, config]) => {

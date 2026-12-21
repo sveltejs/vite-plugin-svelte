@@ -8,7 +8,8 @@ import {
 	sleep,
 	getColor,
 	browserLogs,
-	getWatchErrors
+	getWatchErrors,
+	reloadPage
 } from '~utils';
 
 describe.runIf(isBuildWatch)('build-watch', () => {
@@ -48,6 +49,11 @@ describe.runIf(isBuildWatch)('build-watch', () => {
 	});
 
 	describe('edit files', () => {
+		// clear app state on retry
+		beforeEach(({ onTestFailed }) => {
+			onTestFailed(() => reloadPage());
+		});
+
 		const updateHmrTest = editFileAndWaitForBuildWatchComplete.bind(
 			null,
 			'src/components/HmrTest.svelte'
