@@ -1,15 +1,7 @@
 import { TraceMap, originalPositionFor } from '@jridgewell/trace-mapping';
 import path from 'node:path';
 import { expect } from 'vitest';
-import {
-	fetchFromPage,
-	findAssetFile,
-	getColor,
-	getText,
-	isBuild,
-	readFileContent,
-	testDir
-} from '~utils';
+import { findAssetFile, getColor, getText, isBuild, page, readFileContent, testDir } from '~utils';
 
 function sourceLine(needle: string) {
 	const lines = readFileContent(path.resolve(testDir, 'src/App.svelte')).split('\n');
@@ -43,7 +35,8 @@ test('should map js to the untransformed source', async () => {
 		code = findAssetFile(/index-.*\.js$/);
 		map = findAssetFile(/index-.*\.js\.map$/);
 	} else {
-		code = await (await fetchFromPage('/src/App.svelte')).text();
+		// eslint-disable-next-line n/no-unsupported-features/node-builtins
+		code = await (await fetch(new URL('/src/App.svelte', page.url()))).text();
 		map = inlineMap(code);
 	}
 	const position = trace(code, map, 'console.error');
