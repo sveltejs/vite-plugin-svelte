@@ -8,6 +8,7 @@ import { buildModuleIdFilter, buildModuleIdParser } from '../utils/id.js';
 import * as svelteCompiler from 'svelte/compiler';
 import { log, logCompilerWarnings } from '../utils/log.js';
 import { toRollupError } from '../utils/error.js';
+import { mapWarningsToSource } from '../utils/sourcemaps.js';
 
 /**
  * @param {PluginAPI} api
@@ -92,6 +93,10 @@ export function compileModule(api) {
 						code,
 						finalModuleCompileOptions
 					);
+					if (compileResult.warnings.length > 0) {
+						// earlier transforms like typescript change the code, so map warnings back to the source
+						mapWarningsToSource(compileResult.warnings, code, this.getCombinedSourcemap());
+					}
 					logCompilerWarnings(moduleRequest, compileResult.warnings, options);
 					return compileResult.js;
 				} catch (e) {
