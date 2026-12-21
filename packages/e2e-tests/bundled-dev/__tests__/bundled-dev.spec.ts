@@ -29,21 +29,15 @@ describe.runIf(!isBuild && CAN_HMR)('hmr', () => {
 	});
 
 	test('should remove css when the style block is removed', async () => {
-		let style = '';
-		editFile('src/App.svelte', (content) =>
-			content.replace(/<style>[^]*<\/style>/, (match) => {
-				style = match;
-				return '';
-			})
-		);
+		editFile('src/App.svelte', (content) => content.replace(/<style>[^]*<\/style>/, ''));
 		await expect.poll(getStyleContent).not.toContain('#css-value');
-		editFile('src/App.svelte', (content) => content + style);
+		editFile('src/App.svelte', (content) => content + '<style>#css-value { color: blue; }</style>');
 		await expect.poll(() => getColor('#css-value')).toBe('blue');
 		expect(await getStyleCount()).toBe(STYLE_COUNT);
 	});
 
 	test('should apply css after a compile error', async () => {
-		editFile('src/App.svelte', (content) => content.replace('<div', '{#if}<div'));
+		editFile('src/App.svelte', (content) => content.replace(/^<div/, '{#if}<div'));
 		await expect.poll(() => page.$$eval('vite-error-overlay', (els) => els.length)).toBe(1);
 		editFile('src/App.svelte', (content) =>
 			content.replace('{#if}', '').replace('color: blue', 'color: red')
@@ -58,7 +52,9 @@ describe.runIf(!isBuild && CAN_HMR)('hmr', () => {
 	});
 
 	test('should apply css after an error in an imported file', async () => {
-		editFile('src/imported.css', (content) => content.replace('color: blue;', 'color: blue; {'));
+		editFile('src/imported.css', (content) =>
+			content.replace(/color: \w+;(?! \{)/, 'color: blue; {')
+		);
 		await expect.poll(() => page.$$eval('vite-error-overlay', (els) => els.length)).toBe(1);
 		editFile('src/imported.css', (content) => content.replace('color: blue; {', 'color: green;'));
 		await expect.poll(() => getColor('#dependency-value')).toBe('green');
