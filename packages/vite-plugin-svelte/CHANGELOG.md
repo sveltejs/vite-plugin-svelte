@@ -1,5 +1,11 @@
 # @sveltejs/vite-plugin-svelte
 
+## 7.4.1
+
+### Patch Changes
+
+- fix: editing or removing a component's `<style>` now updates the page in Vite's bundled dev mode (requires Vite 8.4.4 or later) ([#1452](https://github.com/sveltejs/vite-plugin-svelte/pull/1452))
+
 ## 7.4.0
 
 ### Minor Changes
