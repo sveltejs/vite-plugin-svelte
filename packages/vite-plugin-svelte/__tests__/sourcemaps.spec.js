@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { removeLangSuffix, mapToRelative } from '../src/utils/sourcemaps.js';
+import { removeLangSuffix, mapToRelative, chainSourcemap } from '../src/utils/sourcemaps.js';
 import { lang_sep } from '../src/preprocess.js';
 import { normalizePath } from 'vite';
 import path from 'node:path';
@@ -75,5 +75,46 @@ describe('mapToRelative', () => {
 		expect(map.sources[2]).toBe('bar.scss');
 		expect(map.sources.length).toBe(3);
 		expect(map.sourceRoot).not.toBeDefined();
+	});
+});
+
+describe('chainSourcemap', () => {
+	// the input has two lines prepended to the original
+	const inputMap = {
+		version: 3,
+		sources: ['original.txt'],
+		names: [],
+		mappings: ';;AAAA;AACA;AACA'
+	};
+	// the output has one line prepended to the input
+	const outputMap = () => ({
+		version: 3,
+		sources: ['input.txt'],
+		sourcesContent: ['x\ny\na\nb\nc\n'],
+		names: [],
+		mappings: ';AAAA;AACA;AACA;AACA;AACA'
+	});
+
+	it('traces a map through the map of its input', () => {
+		const map = outputMap();
+		chainSourcemap(map, inputMap);
+		expect(map.sources).toStrictEqual(['original.txt']);
+		expect(map.sourcesContent).toBeUndefined();
+		// line 4 of the output is line 1 of the original
+		expect(map.mappings).toBe(';;;AAAA;AACA;AACA');
+	});
+
+	it('leaves the map alone without an input map', () => {
+		const map = outputMap();
+		chainSourcemap(map, undefined);
+		expect(map).toStrictEqual(outputMap());
+	});
+
+	it('leaves a map with multiple sources alone', () => {
+		const map = outputMap();
+		map.sources.push('other.txt');
+		const expected = structuredClone(map);
+		chainSourcemap(map, inputMap);
+		expect(map).toStrictEqual(expected);
 	});
 });
