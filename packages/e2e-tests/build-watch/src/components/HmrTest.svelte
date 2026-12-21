@@ -1,7 +1,7 @@
 <script>
 	import { getStore } from '../stores/hmr-stores';
-	export let id;
-	const count = getStore(id, 0);
+	let { id } = $props();
+	const count = $derived(getStore(id, 0));
 	const label = 'hmr-test';
 	function increment() {
 		$count++;
@@ -10,7 +10,7 @@
 
 <div class="hmr-test" {id}>
 	<span class="label">{label}</span>
-	<button class="counter increment" on:click={increment}>{$count}</button>
+	<button class="counter increment" onclick={increment}>{$count}</button>
 </div>
 
 <!-- HMR-TEMPLATE-INJECT -->
