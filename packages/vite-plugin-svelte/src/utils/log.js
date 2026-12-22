@@ -148,31 +148,18 @@ export const log = {
 export function logCompilerWarnings(svelteRequest, warnings, options) {
 	const { emitCss, onwarn, isBuild } = options;
 	const sendViaWS = !isBuild && options.experimental?.sendWarningsToBrowser;
-	if (!onwarn && !sendViaWS && !log.debug.enabled) {
-		return;
-	}
-
-	const logger = isBuild ? log.warn : log.info;
+	let warn = isBuild ? warnBuild : warnDev;
 	/** @type {Warning[]} */
 	const handledByDefaultWarn = [];
-	const allWarnings = warnings.filter((w) => !ignoreCompilerWarning(w, isBuild, emitCss));
-
-	/** @param {Warning & {frame?: string}} w */
-	function warn(w) {
-		if (sendViaWS) {
+	const allWarnings = warnings?.filter((w) => !ignoreCompilerWarning(w, isBuild, emitCss));
+	if (sendViaWS) {
+		const _warn = warn;
+		/** @type {(w: Warning) => void} */
+		warn = (w) => {
 			handledByDefaultWarn.push(w);
-		}
-		const frame = isBuild ? w.frame : undefined;
-		if (w.filename?.includes('node_modules')) {
-			if (isDebugNamespaceEnabled('node-modules-onwarn')) {
-				log.debug(buildExtendedLogMessage(w), frame, 'node-modules-onwarn');
-			}
-		} else if (onwarn && logger.enabled) {
-			// Leave terminal output to svelte-check unless onwarn calls the default handler.
-			logger(buildExtendedLogMessage(w), frame);
-		}
+			_warn(w);
+		};
 	}
-
 	allWarnings.forEach((warning) => {
 		if (onwarn) {
 			onwarn(warning, warn);
@@ -187,7 +174,7 @@ export function logCompilerWarnings(svelteRequest, warnings, options) {
 			filename: svelteRequest.filename,
 			normalizedFilename: svelteRequest.normalizedFilename,
 			timestamp: svelteRequest.timestamp,
-			warnings: handledByDefaultWarn, // warnings passed to defaultHandler, or allWarnings if onwarn is not set
+			warnings: handledByDefaultWarn, // allWarnings filtered by warnings where onwarn did not call the default handler
 			allWarnings, // includes warnings filtered by onwarn and our extra vite plugin svelte warnings
 			rawWarnings: warnings // raw compiler output
 		};
@@ -217,6 +204,32 @@ function ignoreCompilerWarning(warning, isBuild, emitCss) {
 function isNoScopableElementWarning(warning) {
 	// see https://github.com/sveltejs/vite-plugin-svelte/issues/153
 	return warning.code === 'css_unused_selector' && warning.message.includes('"*"');
+}
+
+/**
+ * @param {Warning} w
+ */
+function warnDev(w) {
+	if (w.filename?.includes('node_modules')) {
+		if (isDebugNamespaceEnabled('node-modules-onwarn')) {
+			log.debug(buildExtendedLogMessage(w), undefined, 'node-modules-onwarn');
+		}
+	} else if (log.info.enabled) {
+		log.info(buildExtendedLogMessage(w));
+	}
+}
+
+/**
+ * @param {Warning & {frame?: string}} w
+ */
+function warnBuild(w) {
+	if (w.filename?.includes('node_modules')) {
+		if (isDebugNamespaceEnabled('node-modules-onwarn')) {
+			log.debug(buildExtendedLogMessage(w), w.frame, 'node-modules-onwarn');
+		}
+	} else if (log.warn.enabled) {
+		log.warn(buildExtendedLogMessage(w), w.frame);
+	}
 }
 
 /**

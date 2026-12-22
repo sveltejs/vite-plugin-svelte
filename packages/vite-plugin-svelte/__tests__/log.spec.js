@@ -14,58 +14,40 @@ describe('logCompilerWarnings', () => {
 		vi.restoreAllMocks();
 	});
 
-	it.each([false, true])('does not print warnings by default (isBuild: %s)', (isBuild) => {
-		logCompilerWarnings(request, [warning], { isBuild });
+	it('prints warnings by default in dev', () => {
+		logCompilerWarnings(request, [warning], { isBuild: false });
+		expect(log.info).toHaveBeenCalledExactlyOnceWith('App.svelte Missing alt attribute');
+	});
+
+	it('prints warnings with their code frame by default in builds', () => {
+		logCompilerWarnings(request, [warning], { isBuild: true });
+		expect(log.warn).toHaveBeenCalledExactlyOnceWith(
+			'App.svelte Missing alt attribute',
+			warning.frame
+		);
+	});
+
+	it.each([false, true])('lets onwarn silence compiler warnings (isBuild: %s)', (isBuild) => {
+		logCompilerWarnings(request, [warning], { isBuild, onwarn() {} });
 		expect(log.info).not.toHaveBeenCalled();
 		expect(log.warn).not.toHaveBeenCalled();
 	});
 
-	it.each([false, true])('lets onwarn opt into printing warnings (isBuild: %s)', (isBuild) => {
-		const dependency = { ...warning, filename: 'node_modules/lib/App.svelte' };
-		logCompilerWarnings(request, [warning, dependency], {
-			isBuild,
-			onwarn: (w, defaultHandler) => defaultHandler(w)
-		});
-		if (isBuild) {
-			expect(log.warn).toHaveBeenCalledExactlyOnceWith(
-				'App.svelte Missing alt attribute',
-				warning.frame
-			);
-		} else {
-			expect(log.info).toHaveBeenCalledOnce();
-		}
-	});
-
-	it('sends warnings to the browser without printing them', () => {
+	it('only prints and forwards warnings passed to the default handler', () => {
 		const send = vi.fn();
-		logCompilerWarnings(request, [warning], {
+		const ignored = { filename: request.filename, message: 'Ignored' };
+		logCompilerWarnings(request, [warning, ignored], {
 			isBuild: false,
+			onwarn(w, defaultHandler) {
+				if (w !== ignored) defaultHandler(w);
+			},
 			experimental: { sendWarningsToBrowser: true },
 			server: { ws: { send } }
 		});
+		expect(log.info).toHaveBeenCalledExactlyOnceWith('App.svelte Missing alt attribute');
 		expect(send).toHaveBeenCalledWith(
 			'svelte:warnings',
-			expect.objectContaining({ warnings: [warning] })
+			expect.objectContaining({ warnings: [warning], allWarnings: [warning, ignored] })
 		);
-		expect(log.info).not.toHaveBeenCalled();
-	});
-
-	it('keeps warnings filtered by onwarn out of the terminal and browser warnings list', () => {
-		const send = vi.fn();
-		logCompilerWarnings(request, [warning], {
-			isBuild: false,
-			onwarn: () => {},
-			experimental: { sendWarningsToBrowser: true },
-			server: { ws: { send } }
-		});
-		expect(send).toHaveBeenCalledWith(
-			'svelte:warnings',
-			expect.objectContaining({
-				warnings: [],
-				allWarnings: [warning],
-				rawWarnings: [warning]
-			})
-		);
-		expect(log.info).not.toHaveBeenCalled();
 	});
 });

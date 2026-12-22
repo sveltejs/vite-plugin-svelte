@@ -48,6 +48,7 @@ export default {
   extensions: ['.svelte'],
   compilerOptions: {},
   preprocess: [],
+  onwarn: (warning, handler) => handler(warning),
   // plugin options
   vitePlugin: {
     exclude: [],
@@ -128,11 +129,18 @@ These options are specific to the Svelte compiler and are generally shared acros
 
 - **Type:** `(warning: Warning, defaultHandler: (warning: Warning) => void) => void` - See [Warning](https://github.com/sveltejs/svelte/blob/ce550adef65a7e04c381b11c24f07a2ae1c25783/src/compiler/interfaces.ts#L121-L130)
 
-  By default, `vite-plugin-svelte` does not print Svelte compiler warnings during development or builds. Use `svelte-check` to see them.
+  By default, `vite-plugin-svelte` prints Svelte compiler warnings during development and builds. If you already run `svelte-check`, use an empty `onwarn` handler to avoid printing the same warnings again in Vite:
 
-  To print warnings in Vite instead, provide an `onwarn` handler and call `defaultHandler(warning)` for each warning you want to print. Warnings from `node_modules` still require `DEBUG=vite-plugin-svelte:node-modules-onwarn`.
+  ```js
+  // vite.config.js
+  export default defineConfig({
+    plugins: [svelte({ onwarn() {} })]
+  });
+  ```
 
-  **Example:**
+  This suppresses all compiler warnings in Vite, even for files that `svelte-check` doesn't check. Compiler errors and the plugin's own diagnostics are unaffected. If you use [`sendWarningsToBrowser`](#sendwarningstobrowser), the `warnings` list will be empty, but `allWarnings` still includes the warnings filtered out by `onwarn`.
+
+  To suppress only some warnings, call `defaultHandler(warning)` for the ones you want to keep:
 
   ```js
   export default defineConfig({
@@ -335,7 +343,7 @@ export default {
     normalizedFilename: string;
     timestamp: number;
     warnings: Warning[]; // warnings passed to defaultHandler, or allWarnings if onwarn is not set
-    allWarnings: Warning[]; // includes warnings filtered by onwarn and our extra vite-plugin-svelte warnings
+    allWarnings: Warning[]; // compiler warnings after plugin filtering, before onwarn
     rawWarnings: Warning[]; // raw compiler output
   };
   ```
