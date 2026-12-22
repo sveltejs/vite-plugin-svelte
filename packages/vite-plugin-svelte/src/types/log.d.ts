@@ -16,7 +16,7 @@ export type SvelteWarningsMessage = {
 	filename: string;
 	normalizedFilename: string;
 	timestamp: number;
-	warnings: Warning[]; // allWarnings filtered by warnings where onwarn did not call the default handler
+	warnings: Warning[]; // warnings passed to defaultHandler, or allWarnings if onwarn is not set
 	allWarnings: Warning[]; // includes warnings filtered by onwarn and our extra vite plugin svelte warnings
 	rawWarnings: Warning[]; // raw compiler output
 };

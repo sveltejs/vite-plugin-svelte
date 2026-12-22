@@ -138,9 +138,10 @@ declare module '@sveltejs/vite-plugin-svelte' {
 		compilerOptions?: Omit<CompileOptions, 'filename' | 'format' | 'generate'>;
 
 		/**
-		 * Handles warning emitted from the Svelte compiler
+		 * Handle Svelte compiler warnings. By default, the plugin leaves reporting to `svelte-check`.
+		 * Call `defaultHandler(warning)` to print a warning in Vite.
 		 *
-		 * warnings emitted for files in node_modules are logged at the debug level, to see them run
+		 * Warnings from `node_modules` are only logged at the debug level. To see them, run
 		 * `DEBUG=vite-plugin-svelte:node-modules-onwarn pnpm build`
 		 *
 		 * @example

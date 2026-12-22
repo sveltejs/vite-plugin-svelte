@@ -48,7 +48,6 @@ export default {
   extensions: ['.svelte'],
   compilerOptions: {},
   preprocess: [],
-  onwarn: (warning, handler) => handler(warning),
   // plugin options
   vitePlugin: {
     exclude: [],
@@ -129,7 +128,9 @@ These options are specific to the Svelte compiler and are generally shared acros
 
 - **Type:** `(warning: Warning, defaultHandler: (warning: Warning) => void) => void` - See [Warning](https://github.com/sveltejs/svelte/blob/ce550adef65a7e04c381b11c24f07a2ae1c25783/src/compiler/interfaces.ts#L121-L130)
 
-  Handles warning emitted from the Svelte compiler. Useful to suppress warning messages.
+  By default, `vite-plugin-svelte` does not print Svelte compiler warnings during development or builds. Use `svelte-check` to see them.
+
+  To print warnings in Vite instead, provide an `onwarn` handler and call `defaultHandler(warning)` for each warning you want to print. Warnings from `node_modules` still require `DEBUG=vite-plugin-svelte:node-modules-onwarn`.
 
   **Example:**
 
@@ -139,9 +140,9 @@ These options are specific to the Svelte compiler and are generally shared acros
       svelte({
         onwarn(warning, defaultHandler) {
           // don't warn on <marquee> elements, cos they're cool
-          if (warning.code === 'a11y-distracting-elements') return;
+          if (warning.code === 'a11y_distracting_elements') return;
 
-          // handle all other warnings normally
+          // print the other warnings
           defaultHandler(warning);
         }
       })
@@ -314,7 +315,7 @@ export default {
 - **Type:** `boolean`
 - **Default:** `false`
 
-  Sends a websocket message `svelte:warnings` with the warnings that are passed to `onwarn`. This is only useful if you build a custom browser based integration where you want to display these.
+  Sends a websocket message `svelte:warnings` during development, even if no `onwarn` handler is configured. This is only useful if you build a custom browser based integration where you want to display these.
 
   **Example**
 
@@ -333,7 +334,7 @@ export default {
     filename: string;
     normalizedFilename: string;
     timestamp: number;
-    warnings: Warning[]; // allWarnings filtered by warnings where onwarn did not call the default handler
+    warnings: Warning[]; // warnings passed to defaultHandler, or allWarnings if onwarn is not set
     allWarnings: Warning[]; // includes warnings filtered by onwarn and our extra vite-plugin-svelte warnings
     rawWarnings: Warning[]; // raw compiler output
   };
