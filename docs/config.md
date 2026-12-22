@@ -129,9 +129,18 @@ These options are specific to the Svelte compiler and are generally shared acros
 
 - **Type:** `(warning: Warning, defaultHandler: (warning: Warning) => void) => void` - See [Warning](https://github.com/sveltejs/svelte/blob/ce550adef65a7e04c381b11c24f07a2ae1c25783/src/compiler/interfaces.ts#L121-L130)
 
-  Handles warning emitted from the Svelte compiler. Useful to suppress warning messages.
+  By default, `vite-plugin-svelte` prints Svelte compiler warnings during development and builds. If you already run `svelte-check`, use an empty `onwarn` handler to avoid printing the same warnings again in Vite:
 
-  **Example:**
+  ```js
+  // vite.config.js
+  export default defineConfig({
+    plugins: [svelte({ onwarn() {} })]
+  });
+  ```
+
+  This suppresses all compiler warnings in Vite, even for files that `svelte-check` doesn't check. Compiler errors and the plugin's own diagnostics are unaffected. If you use [`sendWarningsToBrowser`](#sendwarningstobrowser), the `warnings` list will be empty, but `allWarnings` still includes the warnings filtered out by `onwarn`.
+
+  To suppress only some warnings, call `defaultHandler(warning)` for the ones you want to keep:
 
   ```js
   export default defineConfig({
@@ -139,9 +148,9 @@ These options are specific to the Svelte compiler and are generally shared acros
       svelte({
         onwarn(warning, defaultHandler) {
           // don't warn on <marquee> elements, cos they're cool
-          if (warning.code === 'a11y-distracting-elements') return;
+          if (warning.code === 'a11y_distracting_elements') return;
 
-          // handle all other warnings normally
+          // print the other warnings
           defaultHandler(warning);
         }
       })
@@ -314,7 +323,7 @@ export default {
 - **Type:** `boolean`
 - **Default:** `false`
 
-  Sends a websocket message `svelte:warnings` with the warnings that are passed to `onwarn`. This is only useful if you build a custom browser based integration where you want to display these.
+  Sends a websocket message `svelte:warnings` during development, even if no `onwarn` handler is configured. This is only useful if you build a custom browser based integration where you want to display these.
 
   **Example**
 
@@ -333,8 +342,8 @@ export default {
     filename: string;
     normalizedFilename: string;
     timestamp: number;
-    warnings: Warning[]; // allWarnings filtered by warnings where onwarn did not call the default handler
-    allWarnings: Warning[]; // includes warnings filtered by onwarn and our extra vite-plugin-svelte warnings
+    warnings: Warning[]; // warnings passed to defaultHandler, or allWarnings if onwarn is not set
+    allWarnings: Warning[]; // compiler warnings after plugin filtering, before onwarn
     rawWarnings: Warning[]; // raw compiler output
   };
   ```
