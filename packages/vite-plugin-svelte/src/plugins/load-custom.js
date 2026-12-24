@@ -2,6 +2,7 @@
 /** @import { Plugin } from 'vite' */
 
 import fs from 'node:fs';
+import { hasModuleTypeOverride } from '../utils/id.js';
 import { log } from '../utils/log.js';
 
 /**
@@ -23,7 +24,10 @@ export function loadCustom(api) {
 
 		load: {
 			//filter: is set in configResolved
-			async handler(id) {
+			async handler(id, opts) {
+				if (hasModuleTypeOverride(opts)) {
+					return;
+				}
 				const config = this.environment.config;
 				const ssr = config.consumer === 'server';
 				const svelteRequest = api.idParser(id, ssr);

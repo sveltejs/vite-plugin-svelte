@@ -3,6 +3,7 @@
 /** @import { PluginAPI } from '../types/plugin-api.js' */
 /** @import { Plugin } from 'vite' */
 
+import { hasModuleTypeOverride } from '../utils/id.js';
 import { log } from '../utils/log.js';
 import { setupWatchers } from '../utils/watch.js';
 import { SVELTE_VIRTUAL_STYLE_ID_REGEX } from '../utils/constants.js';
@@ -76,7 +77,11 @@ export function hotUpdate(api) {
 
 		transform: {
 			order: 'post',
-			handler(code, id) {
+			handler(code, id, opts) {
+				// A cached entry makes hotUpdate compile the component even if only its source was imported.
+				if (hasModuleTypeOverride(opts)) {
+					return;
+				}
 				transformResultCache.set(id, code);
 			}
 		},

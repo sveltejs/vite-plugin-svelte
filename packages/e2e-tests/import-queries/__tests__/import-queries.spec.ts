@@ -1,5 +1,6 @@
-import { browserLogs, getText, isBuild, testDir } from '~utils';
-import { createServer, ViteDevServer } from 'vite';
+import { pathToFileURL } from 'node:url';
+import { browserLogs, getText, isBuild, readFileContent, testDir } from '~utils';
+import { build, createServer, rolldownVersion, ViteDevServer } from 'vite';
 import { VERSION } from 'svelte/compiler';
 
 const svelteMajor = VERSION.split('.', 1)[0];
@@ -51,3 +52,29 @@ describe.runIf(!isBuild)('ssrLoadModule', () => {
 		await expect(result).toMatchFileSnapshot(snapshotFilename('ssr-raw'));
 	});
 });
+
+// Rolldown added experimental.importAttributes in 1.3.0.
+const [major, minor] = rolldownVersion.split('.').map(Number);
+const hasImportAttributes = major > 1 || (major === 1 && minor >= 3);
+
+test.runIf(isBuild && hasImportAttributes)(
+	'SSR text imports return the unprocessed source',
+	async () => {
+		await build({
+			root: testDir,
+			logLevel: 'silent',
+			build: {
+				ssr: 'src/entry.js',
+				outDir: 'dist-ssr',
+				rolldownOptions: { experimental: { importAttributes: true } }
+			}
+		});
+		const { Dummy, source, raw, moduleSource } = await import(
+			pathToFileURL(`${testDir}/dist-ssr/entry.js`).href
+		);
+		expect(typeof Dummy).toBe('function');
+		expect(source).toBe(raw);
+		expect(source).toBe(readFileContent('src/Dummy.svelte'));
+		expect(moduleSource).toBe(readFileContent('src/counter.svelte.js'));
+	}
+);

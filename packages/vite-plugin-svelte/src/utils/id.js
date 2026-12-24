@@ -16,6 +16,16 @@ const VITE_FS_PREFIX = '/@fs/';
 const IS_WINDOWS = process.platform === 'win32';
 
 /**
+ * Vite and Rolldown handle these imports regardless of the file extension.
+ * Check the attributes, not moduleType: in dev Vite may have already loaded them as JS.
+ * @param {{ attributes?: Record<string, string> }} options
+ */
+export function hasModuleTypeOverride(options) {
+	const type = options?.attributes?.type;
+	return type === 'text' || type === 'bytes' || type === 'json';
+}
+
+/**
  * @param {string} id
  * @returns {{ filename: string, rawQuery: string }}
  */
