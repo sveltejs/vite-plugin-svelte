@@ -48,6 +48,31 @@ describe('createCompileSvelte', () => {
 			expect(dynamicCompileOptions).toHaveBeenCalledWith(expect.objectContaining({ environment }));
 		});
 
+		it('compiles with the compiler option instead of svelte/compiler', async () => {
+			const compile = vi.fn(() => ({ js: { code: 'export default 1;' }, css: null, warnings: [] }));
+			const compileSvelte = createCompileSvelte(options);
+			const output = await compileSvelte(
+				{
+					cssId: 'svelte-xxxxx',
+					query: {},
+					raw: false,
+					ssr: false,
+					timestamp: Date.now(),
+					id: 'id',
+					filename: '/some/File.svelte',
+					normalizedFilename: 'some/File.svelte'
+				},
+				'<div />',
+				{ ...options, compiler: { compile } }
+			);
+
+			expect(compile).toHaveBeenCalledWith(
+				'<div />',
+				expect.objectContaining({ filename: '/some/File.svelte', generate: 'client' })
+			);
+			expect(output.compiled.js.code).toBe('export default 1;');
+		});
+
 		it('removes dangling pure annotations', async () => {
 			const code = `<script>
 				const x=1;

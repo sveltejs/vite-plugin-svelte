@@ -55,6 +55,20 @@ describe('merge', () => {
 		}
 	});
 
+	it('keeps the compiler as one value', () => {
+		const svelteConfigCompiler = { compile() {}, compileModule() {}, preprocess() {} };
+		const inlineCompiler = { compile() {} };
+		const cyclic = { compile() {} };
+		// @ts-expect-error a CommonJS module can export itself
+		cyclic.default = cyclic;
+		expect(merge({ compiler: svelteConfigCompiler }, { compiler: inlineCompiler }).compiler).toBe(
+			inlineCompiler
+		);
+		expect(merge({}, { compiler: cyclic }).compiler).toBe(cyclic);
+		const nested = { compiler: { a: 1 } };
+		expect(merge({ x: { compiler: { b: 2 } } }, { x: nested }).x.compiler).toEqual({ a: 1, b: 2 });
+	});
+
 	it('returns objects that can be mutated without changing a source', () => {
 		const defaults = { compilerOptions: { css: 'external' } };
 		const config = {

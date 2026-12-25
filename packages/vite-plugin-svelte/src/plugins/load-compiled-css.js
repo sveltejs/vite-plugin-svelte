@@ -3,6 +3,7 @@
 
 import { log } from '../utils/log.js';
 import { SVELTE_VIRTUAL_STYLE_ID_REGEX } from '../utils/constants.js';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 const filter = { id: SVELTE_VIRTUAL_STYLE_ID_REGEX };
 
@@ -40,9 +41,21 @@ export function loadCompiledCss(api) {
 					return;
 				}
 
-				if (this.environment.mode === 'dev') {
-					// If the component was invalidated and is waiting to be recompiled, wait for it
-					// so we don't read the css from the previous compile.
+				if (isBundledDev(this.environment)) {
+					const { filename } = svelteRequest;
+					// The bundler currently doesn't reload a ?query module when its file
+					// changes, so we need to track them manually for now
+					// see https://github.com/rolldown/rolldown/issues/10962
+					this.addWatchFile(filename);
+					// The bundler loads the css while the component recompiles, so without
+					// waiting for the component the page would get the previous css
+					await this.load({ id: filename });
+					for (const dep of api.bundledDevCss.dependencies(this.environment, filename)) {
+						this.addWatchFile(dep);
+					}
+				} else if (this.environment.mode === 'dev') {
+					// A shared dependency can invalidate both modules. Wait for the
+					// component transform before reading its CSS from module metadata.
 					const mod = this.environment.moduleGraph.getModuleById(svelteRequest.filename);
 					if (mod && !mod.transformResult) {
 						await this.environment.transformRequest(mod.url);
