@@ -151,6 +151,21 @@ if (!isBuild) {
 			expect(hmrCount('UsingDefault.svelte'), 'updates for UsingDefault.svelte').toBe(0);
 		});
 
+		test('should hot update a component when import.meta.glob matches change', async () => {
+			const file = 'src/components/GlobTest.svelte';
+			const getGlobColor = () => getColor('#glob-test');
+			for (const color of ['red', 'blue']) {
+				const updates = hmrCount('App.svelte');
+				addFile(file, `<p id="glob-test">test</p><style>p { color: ${color} }</style>`);
+				await expect.poll(getGlobColor).toBe(color);
+				const componentUpdates = hmrCount('GlobTest.svelte');
+				removeFile(file);
+				await expect.poll(getGlobColor).toBeNull();
+				expect(hmrCount('App.svelte')).toBe(updates + 2);
+				expect(hmrCount('GlobTest.svelte')).toBe(componentUpdates);
+			}
+		});
+
 		test('should work with emitCss: false in vite config', async () => {
 			await editViteConfig((c) => c.replace('svelte()', 'svelte({emitCss:false})'));
 			expect(await getText('#hmr-test-1 .counter')).toBe('0');
