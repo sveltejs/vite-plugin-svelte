@@ -87,17 +87,28 @@ export function hotUpdate(api) {
 				if (svelteRequest) {
 					const { modules } = ctx;
 					const svelteModules = [];
-					const nonSvelteModules = [];
+					const otherModules = [];
 					for (const mod of modules) {
-						if (transformResultCache.has(mod.id)) {
+						// On create and delete, Vite hasn't invalidated import.meta.glob importers yet.
+						// Comparing their cached output would drop them from the update.
+						if (
+							(ctx.type === 'update' || mod.file === ctx.file) &&
+							transformResultCache.has(mod.id)
+						) {
 							svelteModules.push(mod);
 						} else {
-							nonSvelteModules.push(mod);
+							otherModules.push(mod);
 						}
 					}
 
 					if (svelteModules.length === 0) {
 						return; // nothing to do for us
+					}
+					if (ctx.type === 'delete') {
+						// Don't reload a deleted component, but invalidate its cached JS and CSS
+						// so they can be transformed in order if the file is recreated.
+						this.environment.moduleGraph.onFileChange(ctx.file);
+						return otherModules;
 					}
 					const affectedModules = [];
 					const prevResults = svelteModules.map((m) => transformResultCache.get(m.id));
@@ -136,7 +147,7 @@ export function hotUpdate(api) {
 						undefined,
 						'hmr'
 					);
-					return [...affectedModules, ...nonSvelteModules];
+					return [...affectedModules, ...otherModules];
 				}
 			}
 		}
