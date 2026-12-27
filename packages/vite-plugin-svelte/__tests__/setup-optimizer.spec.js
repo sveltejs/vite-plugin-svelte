@@ -62,4 +62,21 @@ describe('setupOptimizer', () => {
 			fs.rmSync(cacheDir, { recursive: true, force: true });
 		}
 	});
+
+	it('passes experimental.async to prebundled `.svelte.[jt]s` modules', async () => {
+		const api = /** @type {any} */ ({});
+		const plugin = /** @type {any} */ (setupOptimizer(api));
+		const { optimizeDeps } = plugin.configEnvironment('client', { consumer: 'client' });
+		api.options = { compilerOptions: { css: 'external', experimental: { async: true } } };
+		plugin.configResolved({ optimizeDeps: {}, environments: {} });
+		const modulePlugin = optimizeDeps.rolldownOptions.plugins.find(
+			(/** @type {any} */ p) => p.name === 'vite-plugin-svelte:optimize-module'
+		);
+		modulePlugin.options({ plugins: [] });
+		const result = await modulePlugin.transform.handler(
+			'const x = $derived(await Promise.resolve(1));\nexport function get() {\n\treturn x;\n}',
+			'/node_modules/dep/async.svelte.js'
+		);
+		expect(result.code).toContain('$.async_derived');
+	});
 });
