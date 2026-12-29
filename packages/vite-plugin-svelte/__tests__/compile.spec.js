@@ -128,5 +128,32 @@ describe('createCompileSvelte', () => {
 
 			expect(output.lang).toBe('ts');
 		});
+
+		it('does not hang on a style tag without >', { timeout: 2000 }, async () => {
+			const code = `<style
+				.card {
+					display: flex;
+					gap: 1rem;
+				}
+			</style>`;
+
+			const compileSvelte = createCompileSvelte(options);
+			await expect(
+				compileSvelte(
+					{
+						cssId: 'svelte-xxxxx',
+						query: {},
+						raw: false,
+						ssr: false,
+						timestamp: Date.now(),
+						id: 'id',
+						filename: '/some/File.svelte',
+						normalizedFilename: 'some/File.svelte'
+					},
+					code,
+					{}
+				)
+			).rejects.toMatchObject({ code: 'expected_token' });
+		});
 	});
 });
