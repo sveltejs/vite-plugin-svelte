@@ -89,7 +89,7 @@ export function enhanceCompileError(err, originalCode, preprocessors) {
 	if (couldBeFixedByCssPreprocessor(err.code)) {
 		// Reference from Svelte: https://github.com/sveltejs/svelte/blob/4da0d2a1d4d511129c2eb90a34ed3ce90a0896ac/packages/svelte/src/compiler/preprocess/index.js#L251
 		const styleRe =
-			/<!--[^]*?-->|<style((?:\s+[^=>'"/\s]+=(?:"[^"]*"|'[^']*'|[^>\s]+)|\s+[^=>'"/\s]+)*\s*)(?:\/>|>([\S\s]*?)<\/style>)/g;
+			/<!--[^]*?-->|<style((?:\s+[^=>'"/\s]+=(?:"[^"]*"|'[^']*'|[^>\s"']+)|\s+[^=>'"/\s]+)*\s*)(?:\/>|>([\S\s]*?)<\/style>)/g;
 
 		let m;
 		while ((m = styleRe.exec(originalCode))) {
