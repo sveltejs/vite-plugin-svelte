@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { removeLangSuffix, mapToRelative, chainSourcemap } from '../src/utils/sourcemaps.js';
+import {
+	removeLangSuffix,
+	mapToRelative,
+	chainSourcemap,
+	chainInjectedCssSourcemap
+} from '../src/utils/sourcemaps.js';
 import { lang_sep } from '../src/preprocess.js';
 import { normalizePath } from 'vite';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -116,5 +123,54 @@ describe('chainSourcemap', () => {
 		const expected = structuredClone(map);
 		chainSourcemap(map, inputMap);
 		expect(map).toStrictEqual(expected);
+	});
+});
+
+describe('chainInjectedCssSourcemap', () => {
+	const inline = (map) =>
+		`/*# sourceMappingURL=data:application/json;charset=utf-8;base64,${Buffer.from(JSON.stringify(map)).toString('base64')} */`;
+
+	it('leaves css strings of the application alone', async () => {
+		const code = `const css = "${inline({ version: 3, sources: ['theme.css'], names: [], mappings: 'AAAA' })}"`;
+		const getInputMap = () => ({ sources: ['App.svelte'], names: [], mappings: 'AAAA' });
+		expect(
+			await chainInjectedCssSourcemap(code, '<p>hello</p>', getInputMap, '/src/App.svelte')
+		).toBe(code);
+	});
+
+	it('only adds the content of the component itself for dependencies', async () => {
+		const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'vps-sourcemaps-'));
+		try {
+			const dir = path.join(tmp, 'node_modules', 'demo');
+			await fs.mkdir(dir, { recursive: true });
+			await fs.writeFile(path.join(dir, 'Plain.svelte'), 'original');
+			await fs.writeFile(path.join(tmp, 'secret.txt'), 'secret');
+			const code = inline({
+				version: 3,
+				sources: ['Plain.svelte'],
+				sourcesContent: ['preprocessed'],
+				names: [],
+				mappings: 'AAAA;AACA'
+			});
+			const getInputMap = () => ({
+				version: 3,
+				sources: ['Plain.svelte', '../../secret.txt'],
+				names: [],
+				mappings: 'AAAA;ACAA'
+			});
+			const result = await chainInjectedCssSourcemap(
+				code,
+				'preprocessed',
+				getInputMap,
+				normalizePath(path.join(dir, 'Plain.svelte'))
+			);
+			const map = JSON.parse(
+				Buffer.from(result.match(/base64,(\S+)/)[1], 'base64').toString('utf-8')
+			);
+			expect(map.sources).toStrictEqual(['Plain.svelte', '../../secret.txt']);
+			expect(map.sourcesContent).toStrictEqual(['original', null]);
+		} finally {
+			await fs.rm(tmp, { recursive: true, force: true });
+		}
 	});
 });
