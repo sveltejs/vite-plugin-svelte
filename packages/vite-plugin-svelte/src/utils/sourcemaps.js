@@ -184,22 +184,40 @@ async function addMissingSourcesContent(map, filename) {
  *
  * diagnostics are modified in place
  *
- * @param {Array<import('svelte/compiler').Warning>} diagnostics
+ * @param {Array<import('svelte/compiler').Warning & { frame?: string }>} diagnostics
  * @param {any} map sourcemap of the transforms before svelte
  */
 export function mapDiagnosticsToSource(diagnostics, map) {
 	const sourceMap = new SourceMap(map);
+	const source = map.sourcesContent?.[0];
 	for (const diagnostic of diagnostics) {
 		for (const position of [diagnostic.start, diagnostic.end]) {
 			const entry = position && sourceMap.findEntry(position.line - 1, position.column);
 			if (entry && 'originalLine' in entry) {
-				if (position.line !== entry.originalLine + 1) {
-					// the frame shows the compiled code with its line numbers
-					delete diagnostic.frame;
-				}
 				position.line = entry.originalLine + 1;
 				position.column = entry.originalColumn;
+				if (position === diagnostic.start) {
+					diagnostic.frame = source && codeFrame(source, position);
+				}
 			}
 		}
 	}
+}
+
+/**
+ * same format as the frames of svelte
+ *
+ * @param {string} source
+ * @param {{ line: number, column: number }} start
+ */
+function codeFrame(source, { line, column }) {
+	const first = Math.max(0, line - 3);
+	const width = String(line + 2).length;
+	const rows = source
+		.split('\n')
+		.slice(first, line + 2)
+		.map((text, i) => `${String(first + i + 1).padStart(width)}: ${text}`);
+	const beforeCaret = rows[line - first - 1].slice(0, width + 2 + column);
+	rows.splice(line - first, 0, beforeCaret.replace(/[^\t]/g, ' ') + '^');
+	return rows.join('\n').replaceAll('\t', '  ');
 }

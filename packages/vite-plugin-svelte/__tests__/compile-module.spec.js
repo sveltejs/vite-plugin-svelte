@@ -52,6 +52,7 @@ export const b = 2;
 export const c = 3;
 export const d = 4;`);
 		expect(error.message).toContain('virtual.svelte.ts:4:49 ');
+		expect(error.frame).toContain(' 4 |  export const read = (options: Options) =>');
 		expect(error.loc).toEqual({ file: id, line: 4, column: 49 });
 	});
 });
