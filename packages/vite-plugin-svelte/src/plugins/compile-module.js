@@ -88,8 +88,9 @@ export function compileModule(api) {
 						'compileModule'
 					);
 				}
+				let compileResult;
 				try {
-					const compileResult = (options.compiler ?? svelteCompiler).compileModule(
+					compileResult = (options.compiler ?? svelteCompiler).compileModule(
 						code,
 						finalModuleCompileOptions
 					);
@@ -99,7 +100,10 @@ export function compileModule(api) {
 					logCompilerWarnings(moduleRequest, compileResult.warnings, options);
 					return compileResult.js;
 				} catch (e) {
-					mapDiagnosticsToSource([e], this.getCombinedSourcemap());
+					// a warning thrown by onwarn is already mapped
+					if (!compileResult) {
+						mapDiagnosticsToSource([e], this.getCombinedSourcemap());
+					}
 					const error = toRollupError(e, options);
 					if (error.loc) {
 						error.loc.file = filename;
