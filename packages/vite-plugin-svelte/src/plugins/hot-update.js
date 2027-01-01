@@ -126,7 +126,9 @@ export function hotUpdate(api) {
 					// Transform the Svelte component itself first, so that the
 					// CSS cache always gets updated.
 					try {
-						await transformRequest(svelteRequest.filename);
+						// use the url the browser requests, so that they share one compile
+						const component = this.environment.moduleGraph.getModuleById(svelteRequest.filename);
+						await transformRequest(component?.url ?? svelteRequest.filename);
 					} catch (e) {
 						// Without this, a file restored with a compile error stays missing from import.meta.glob after
 						// it's fixed. Only on create, as edits don't change which files a glob matches.
