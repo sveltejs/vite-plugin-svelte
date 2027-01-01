@@ -87,6 +87,12 @@ export function loadCompiledCss(api) {
 					}
 				}
 
+				// css requested before its component would otherwise be the raw svelte source
+				if (!cachedCss && this.environment.mode === 'dev') {
+					await this.environment.transformRequest(svelteRequest.filename);
+					cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
+				}
+
 				if (cachedCss) {
 					const { hasGlobal, ...css } = cachedCss;
 					if (hasGlobal === false && scopeToComponent) {
