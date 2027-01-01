@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { SourceMap } from 'node:module';
 import path from 'node:path';
 import process from 'node:process';
 import remapping from '@jridgewell/remapping';
@@ -176,4 +177,94 @@ async function addMissingSourcesContent(map, filename) {
 			return fs.readFile(file, 'utf-8').catch(() => null);
 		})
 	);
+}
+
+/**
+ * move the positions of svelte warnings or errors from the compiled code back to the source file
+ *
+ * diagnostics are modified in place, those without a position in the source file are left untouched
+ *
+ * @param {Array<import('svelte/compiler').Warning & { frame?: string }>} diagnostics
+ * @param {any} inputMap sourcemap of the transforms before svelte
+ * @param {string} code the compiled code
+ * @param {string} filename absolute path to the svelte file
+ * @returns {Promise<boolean>} true if a position was moved
+ */
+export async function mapDiagnosticsToSource(diagnostics, inputMap, code, filename) {
+	const map = {
+		...inputMap,
+		// the module can be listed with a query or as a relative path
+		sources: inputMap.sources.map((/** @type {string | null} */ source) =>
+			source &&
+			path.resolve(path.dirname(filename), inputMap.sourceRoot ?? '', source.split('?')[0]) ===
+				path.resolve(filename)
+				? filename
+				: source
+		)
+	};
+	await addMissingSourcesContent(map, filename);
+	/** @type {string | undefined} */
+	const source = map.sourcesContent[map.sources.indexOf(filename)];
+	if (!source || source === code) {
+		return false;
+	}
+	const lines = source.split('\n');
+	const sourceMap = new SourceMap(map);
+
+	/**
+	 * @param {number} line
+	 * @param {number} column
+	 * @param {number} length of the code to include after the position
+	 */
+	const locate = (line, column, length) => {
+		const entry = /** @type {any} */ (sourceMap.findEntry(line - 1, column));
+		const text = lines[entry.originalLine];
+		if (text === undefined || entry.originalSource !== filename) {
+			return;
+		}
+		// entries only mark the start of a token, and can be missing for a whole line
+		const offset = entry.generatedLine === line - 1 ? column - entry.generatedColumn : 0;
+		const originalColumn = Math.min(entry.originalColumn + offset + length, text.length);
+		return {
+			line: entry.originalLine + 1,
+			column: originalColumn,
+			character: lines
+				.slice(0, entry.originalLine)
+				.reduce((sum, { length }) => sum + length + 1, originalColumn)
+		};
+	};
+
+	let mapped = false;
+	for (const diagnostic of diagnostics) {
+		const { start, end } = diagnostic;
+		const mappedStart = start && locate(start.line, start.column, 0);
+		if (!mappedStart) {
+			continue;
+		}
+		// the end is exclusive, only the character before it is part of the reported code
+		const mappedEnd = (end && locate(end.line, end.column - 1, 1)) ?? mappedStart;
+		diagnostic.start = mappedStart;
+		diagnostic.end = mappedEnd;
+		diagnostic.position = [mappedStart.character, mappedEnd.character];
+		diagnostic.frame = codeFrame(lines, mappedStart);
+		mapped = true;
+	}
+	return mapped;
+}
+
+/**
+ * like the frames of svelte, with the caret at the start of the reported code
+ *
+ * @param {string[]} lines
+ * @param {{ line: number, column: number }} start
+ */
+function codeFrame(lines, { line, column }) {
+	const first = Math.max(0, line - 3);
+	const width = String(line + 2).length;
+	const rows = lines
+		.slice(first, line + 2)
+		.map((text, i) => `${String(first + i + 1).padStart(width)}: ${text}`);
+	const beforeCaret = rows[line - first - 1].slice(0, width + 2 + column);
+	rows.splice(line - first, 0, beforeCaret.replace(/[^\t]/g, ' ') + '^');
+	return rows.join('\n').replaceAll('\t', '  ');
 }

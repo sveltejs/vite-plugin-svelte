@@ -8,6 +8,7 @@ import { buildModuleIdFilter, buildModuleIdParser } from '../utils/id.js';
 import * as svelteCompiler from 'svelte/compiler';
 import { log, logCompilerWarnings } from '../utils/log.js';
 import { toRollupError } from '../utils/error.js';
+import { mapDiagnosticsToSource } from '../utils/sourcemaps.js';
 
 /**
  * @param {PluginAPI} api
@@ -87,15 +88,36 @@ export function compileModule(api) {
 						'compileModule'
 					);
 				}
+				let compileResult;
+				let mapped = false;
 				try {
-					const compileResult = (options.compiler ?? svelteCompiler).compileModule(
+					compileResult = (options.compiler ?? svelteCompiler).compileModule(
 						code,
 						finalModuleCompileOptions
 					);
+					if (compileResult.warnings.length > 0) {
+						mapped = await mapDiagnosticsToSource(
+							compileResult.warnings,
+							this.getCombinedSourcemap(),
+							code,
+							filename
+						);
+					}
 					logCompilerWarnings(moduleRequest, compileResult.warnings, options);
 					return compileResult.js;
 				} catch (e) {
-					throw toRollupError(e, options);
+					// a warning thrown by onwarn is already mapped
+					if (!compileResult) {
+						mapped = await mapDiagnosticsToSource([e], this.getCombinedSourcemap(), code, filename);
+					}
+					const error = toRollupError(e, options);
+					if (error.loc && mapped && !this.environment.config.isBundled) {
+						error.loc.file = filename;
+						// without this vite maps the position twice
+						error.pluginCode = code;
+						error.plugin = plugin.name;
+					}
+					throw error;
 				}
 			}
 		}
