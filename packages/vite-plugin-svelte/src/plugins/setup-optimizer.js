@@ -11,7 +11,7 @@ import path from 'node:path';
 import * as svelte from 'svelte/compiler';
 import { log } from '../utils/log.js';
 import { toRollupError } from '../utils/error.js';
-import { SVELTE_IMPORTS } from '../utils/constants.js';
+import { SVELTE_IMPORTS, TYPE_ATTRIBUTE_ID_REGEX } from '../utils/constants.js';
 import { isDepExcluded } from 'vitefu';
 import { filterNonModuleCompilerOptions } from './compile-module.js';
 
@@ -122,7 +122,7 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components, cac
 			delete plugin.buildEnd;
 		} else {
 			plugin.transform = {
-				filter: { id: includeRe },
+				filter: { id: { include: includeRe, exclude: TYPE_ATTRIBUTE_ID_REGEX } },
 				/**
 				 * @param {string} code
 				 * @param {string} filename
