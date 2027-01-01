@@ -3,6 +3,10 @@
 	import Dependency from 'e2e-test-dep-svelte-simple';
 	import HmrTest from './components/HmrTest.svelte';
 	import PartialHmr from './components/partial-hmr/PartialHmr.svelte';
+	const components = import.meta.glob('./components/Glob*.svelte', {
+		eager: true,
+		import: 'default'
+	});
 	const jsTransform = '__JS_TRANSFORM_1__';
 	let dynamicImportComponent;
 	function importDynamic() {
@@ -11,6 +15,9 @@
 </script>
 
 <h1 id="app-header">Test-App</h1>
+{#each Object.values(components) as Component (Component)}
+	<svelte:component this={Component} />
+{/each}
 <!-- to be transformed into "Hello world!" text -->
 <p id="js-transform">{jsTransform}</p>
 <!-- to be transformed into "hello-world" class -->
