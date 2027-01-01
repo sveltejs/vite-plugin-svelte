@@ -127,7 +127,8 @@ export function createCompileSvelte() {
 			} else if (!compiled.css) {
 				compiled.js.code = await chainInjectedCssSourcemap(
 					compiled.js.code,
-					finalCode,
+					// svelte or a custom compiler can change the code before embedding it in both maps
+					compiled.js.map?.sourcesContent?.[0] ?? finalCode,
 					getCombinedSourcemap,
 					filename
 				);
