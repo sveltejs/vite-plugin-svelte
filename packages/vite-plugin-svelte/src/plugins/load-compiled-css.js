@@ -58,7 +58,7 @@ export function loadCompiledCss(api) {
 					// component transform before reading its CSS from module metadata.
 					const mod = this.environment.moduleGraph.getModuleById(svelteRequest.filename);
 					if (mod && !mod.transformResult) {
-						await this.environment.transformRequest(mod.url);
+						await this.environment.transformRequest(svelteRequest.filename);
 					}
 				}
 
