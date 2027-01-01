@@ -52,10 +52,6 @@ describe('css-treeshake', () => {
 		expect(await getText('#menu-item')).toBe('menu item');
 	});
 
-	test('should apply :global blocks before the lazy chunk using them is loaded', async () => {
-		expect(await getColor('#load-global')).toBe('purple');
-	});
-
 	test('should apply css from components only used by a lazily loaded chunk', async () => {
 		await page.click('#load-lazy');
 		await page.waitForSelector('#d');

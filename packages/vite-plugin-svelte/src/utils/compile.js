@@ -95,8 +95,7 @@ export function createCompileSvelte() {
 		try {
 			compiled = (options.compiler ?? svelte).compile(finalCode, {
 				...finalCompileOptions,
-				filename,
-				modernAst: true // isSideEffectFree inspects it
+				filename
 			});
 
 			// patch output with partial accept until svelte does it
