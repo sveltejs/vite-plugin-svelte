@@ -13,6 +13,9 @@ describe('isSideEffectFree', () => {
 		['scoped styles', '<p>a</p><style>p { color: red }</style>'],
 		['scoped styles in @media', '<p>a</p><style>@media print { p { color: red } }</style>'],
 		['scoped :global()', '<p>a</p><style>p :global(b) { color: red }</style>'],
+		['scoped parent of :global()', '<p>a</p><style>p > :global(b) { color: red }</style>'],
+		['scoped :where()', '<p>a</p><style>:where(p) { color: red }</style>'],
+		['tailwind', '<p>a</p><style>@reference "a"; p { @apply font-bold; }</style>'],
 		['imports', '<script>import A from "./A.svelte";</script><A />'],
 		['module exports', '<script module>export const a = 1;</script>']
 	])('is true for %s', (_, code) => {
@@ -22,6 +25,7 @@ describe('isSideEffectFree', () => {
 	it.each([
 		[':global()', ':global(p) { color: red }'],
 		[':global block', ':global { p { color: red } }'],
+		[':global() in :where()', ':where(:global(p)) { color: red }'],
 		[':global() with nested @media', ':global(p) { @media print { color: red } }'],
 		[':root with nested @media', ':root { @media print { color: red } }'],
 		['@font-face', '@font-face { font-family: a; src: url(a.woff2) }'],

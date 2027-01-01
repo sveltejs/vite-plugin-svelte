@@ -1,14 +1,64 @@
-/** @import { CompileResult } from 'svelte/compiler' */
+/** @import { AST, CompileResult } from 'svelte/compiler' */
 
+import { parse } from 'svelte/compiler';
 import { parseAst } from 'vite';
-
-// svelte reports `hasGlobal: false` for some unscoped styles, such as `:global {...}` blocks or
-// `:root {@media {...}}`. Without these checks they'd only apply once a lazy chunk loads
-const GLOBAL_SELECTOR_RE = /(?:[>{};,]|\*\/)\s*(?::global|:root|:host|::view-transition)\b/;
-const GLOBAL_AT_RULE_RE = /@(?!media\b|supports\b|container\b|starting-style\b|keyframes\b)[a-z]/i;
 
 // imports added by svelte or this plugin
 const GENERATED_IMPORT_RE = /^svelte\/internal\/|[?&]svelte&type=style/;
+
+const CONDITIONAL_AT_RULES = ['media', 'supports', 'container', 'starting-style'];
+const UNSCOPED_PSEUDO_RE = /^(?:root|host|view-transition.*)$/;
+const SCOPED_AT_RULES = ['keyframes', 'reference']; // `@reference` is from tailwind
+
+/**
+ * svelte reports `hasGlobal: false` for some unscoped styles, such as `:global {...}` blocks or
+ * `:root {@media {...}}`. Without this check they'd only apply once a lazy chunk loads.
+ *
+ * @param {{ children: AST.CSS.Node[] } | null} parent
+ * @returns {boolean}
+ */
+function hasGlobalStyles(parent) {
+	return !!parent?.children.some((node) => {
+		if (node.type === 'Rule') return !node.prelude.children.every(isScoped);
+		if (node.type !== 'Atrule') return false;
+		if (CONDITIONAL_AT_RULES.includes(node.name)) return hasGlobalStyles(node.block);
+		return !SCOPED_AT_RULES.includes(node.name);
+	});
+}
+
+/**
+ * Whether svelte adds the scope class to a selector
+ *
+ * @param {AST.CSS.ComplexSelector} selector
+ * @returns {boolean}
+ */
+function isScoped({ children }) {
+	for (const { selectors } of children) {
+		// everything after `:global` without arguments is unscoped
+		if (selectors.some((s) => s.type === 'PseudoClassSelector' && s.name === 'global' && !s.args)) {
+			return false;
+		}
+		if (
+			selectors.some(
+				(s) => s.type.startsWith('Pseudo') && 'name' in s && UNSCOPED_PSEUDO_RE.test(s.name)
+			)
+		) {
+			continue;
+		}
+		if (selectors.some((s) => !s.type.startsWith('Pseudo'))) {
+			return true;
+		}
+		const isPseudoScoped = selectors.every((s) => {
+			if (s.type !== 'PseudoClassSelector') return true;
+			if (s.name === 'is' || s.name === 'where') return !!s.args?.children.every(isScoped);
+			return s.name !== 'global';
+		});
+		if (isPseudoScoped) {
+			return true;
+		}
+	}
+	return false;
+}
 
 /**
  * Whether a component can be dropped from the bundle when its exports are unused.
@@ -18,10 +68,7 @@ const GENERATED_IMPORT_RE = /^svelte\/internal\/|[?&]svelte&type=style/;
  * @returns {boolean}
  */
 export function isSideEffectFree({ js, css }, code) {
-	if (
-		css &&
-		(css.hasGlobal !== false || GLOBAL_SELECTOR_RE.test(code) || GLOBAL_AT_RULE_RE.test(css.code))
-	) {
+	if (css && (css.hasGlobal !== false || hasGlobalStyles(parse(code, { modern: true }).css))) {
 		return false;
 	}
 
