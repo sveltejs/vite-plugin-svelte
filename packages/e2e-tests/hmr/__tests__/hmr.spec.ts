@@ -165,25 +165,17 @@ if (!isBuild) {
 				expect(hmrCount('App.svelte')).toBe(updates + 2);
 				expect(hmrCount('GlobTest.svelte')).toBe(componentUpdates);
 			}
-		});
 
-		test('should restore a component matching import.meta.glob after fixing a compile error', async () => {
-			const file = 'src/components/GlobTest.svelte';
-			const content = '<p id="glob-test">test</p><style>p { color: red }</style>';
-			const getGlobColor = () => getColor('#glob-test');
-			addFile(file, content);
-			await expect.poll(getGlobColor).toBe('red');
-			removeFile(file);
-			await expect.poll(getGlobColor).toBeNull();
+			// restoring it with a compile error shouldn't keep it missing after the error is fixed
 			addFile(file, '{#if}');
 			await page.locator('vite-error-overlay').waitFor({ state: 'attached' });
-			addFile(file, content);
+			addFile(file, '<p id="glob-test">fixed</p>');
 			await expect
 				.poll(async () => {
 					await page.reload();
-					return getGlobColor();
+					return getText('#glob-test');
 				})
-				.toBe('red');
+				.toBe('fixed');
 			removeFile(file);
 			await expect.poll(getGlobColor).toBeNull();
 		});
