@@ -191,7 +191,17 @@ async function addMissingSourcesContent(map, filename) {
  * @returns {Promise<boolean>} true if a position was moved
  */
 export async function mapDiagnosticsToSource(diagnostics, inputMap, code, filename) {
-	const map = { ...inputMap };
+	const map = {
+		...inputMap,
+		// the module can be listed with a query or as a relative path
+		sources: inputMap.sources.map((/** @type {string | null} */ source) =>
+			source &&
+			path.resolve(path.dirname(filename), inputMap.sourceRoot ?? '', source.split('?')[0]) ===
+				path.resolve(filename)
+				? filename
+				: source
+		)
+	};
 	await addMissingSourcesContent(map, filename);
 	/** @type {string | undefined} */
 	const source = map.sourcesContent[map.sources.indexOf(filename)];

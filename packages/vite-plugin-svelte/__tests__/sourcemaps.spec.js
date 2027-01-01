@@ -112,4 +112,22 @@ describe('mapDiagnosticsToSource', () => {
 		expect(await mapDiagnosticsToSource([diagnostic], map, 'foo bar', '/a.svelte.ts')).toBe(false);
 		expect(diagnostic).toEqual(expected);
 	});
+
+	it.each(['/src/a.svelte.ts', '/src/a.svelte.ts?v=1', 'a.svelte.ts'])(
+		'maps positions when the source is %s',
+		async (source) => {
+			const diagnostic = /** @type {any} */ ({
+				start: { line: 1, column: 0, character: 0 },
+				end: { line: 1, column: 3, character: 3 }
+			});
+			const map = {
+				sources: [source],
+				sourcesContent: ['type A = 1;\nfoo'],
+				names: [],
+				mappings: 'AACA'
+			};
+			expect(await mapDiagnosticsToSource([diagnostic], map, 'foo', '/src/a.svelte.ts')).toBe(true);
+			expect(diagnostic.position).toEqual([12, 15]);
+		}
+	);
 });
