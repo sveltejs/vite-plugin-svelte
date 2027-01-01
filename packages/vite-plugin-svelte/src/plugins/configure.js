@@ -16,6 +16,7 @@ import {
 } from '../utils/options.js';
 import { buildIdFilter, buildIdParser } from '../utils/id.js';
 import { createCompileSvelte } from '../utils/compile.js';
+import { BundledDevCss } from '../utils/bundled-dev-css.js';
 
 /**
  * @param {Partial<Options>} [inlineOptions]
@@ -30,8 +31,8 @@ export function configure(api, inlineOptions) {
 	 */
 	let preOptions;
 
-	/** @type {Plugin} */
-	return {
+	/** @type {Plugin & { devtools: unknown }} */
+	const plugin = {
 		name: 'vite-plugin-svelte:config',
 		api,
 		// make sure it runs first
@@ -65,6 +66,7 @@ export function configure(api, inlineOptions) {
 				api.filter = buildIdFilter(options);
 				api.idParser = buildIdParser(options);
 				api.compileSvelte = createCompileSvelte();
+				api.bundledDevCss = new BundledDevCss();
 				log.debug('resolved options', api.options, 'config');
 			}
 		},
@@ -82,6 +84,17 @@ export function configure(api, inlineOptions) {
 		configureServer(server) {
 			const { options } = api;
 			options.server = server;
+		},
+
+		devtools: {
+			suggestions: [
+				{
+					package: '@sveltejs/vite-devtools-svelte',
+					title: 'Svelte DevTools',
+					icon: 'proicons:svelte'
+				}
+			]
 		}
 	};
+	return plugin;
 }

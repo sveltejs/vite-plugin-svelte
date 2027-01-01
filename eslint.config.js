@@ -186,5 +186,20 @@ export default defineConfig([
 			'no-unused-vars': 'off',
 			'@typescript-eslint/no-unused-vars': 'off'
 		}
+	},
+	{
+		name: 'local/declaration-imports',
+		files: ['**/*.d.ts'],
+		rules: {
+			// workaround for a bug in eslint-plugin-n that errors when a .ts file imports a .js file
+			'n/no-missing-import': [
+				'error',
+				{
+					resolverConfig: {
+						extensionAlias: { '.js': ['.ts', '.js'] }
+					}
+				}
+			]
+		}
 	}
 ]);

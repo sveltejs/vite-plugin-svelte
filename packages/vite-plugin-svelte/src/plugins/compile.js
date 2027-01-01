@@ -5,6 +5,7 @@
 
 import { toRollupError } from '../utils/error.js';
 import { logCompilerWarnings } from '../utils/log.js';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 /**
  * @param {PluginAPI} api
@@ -48,6 +49,24 @@ export function compile(api) {
 				} catch (e) {
 					throw toRollupError(e, options);
 				}
+
+				if (isBundledDev(this.environment)) {
+					// Vite's bundled dev currently doesn't prune styles when a style block
+					// is removed, so we need to handle this ourselves for now.
+					// See https://github.com/vitejs/vite/issues/23028 "A module that is no longer imported is not pruned."
+					if (compileData.compiled.css?.code.trim()) {
+						api.bundledDevCss.add(this.environment, compileData.filename);
+					} else if (api.bundledDevCss.has(this.environment, compileData.filename)) {
+						compileData.compiled.css = {
+							code: '',
+							// @ts-expect-error
+							map: null,
+							hasGlobal: false
+						};
+						compileData.compiled.js.code += `\nimport ${JSON.stringify(compileData.cssId)};\n`;
+					}
+				}
+
 				if (compileData.compiled?.warnings) {
 					logCompilerWarnings(svelteRequest, compileData.compiled.warnings, options);
 				}

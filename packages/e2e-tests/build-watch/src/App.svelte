@@ -4,9 +4,9 @@
 	import HmrTest from './components/HmrTest.svelte';
 	import PartialHmr from './components/partial-hmr/PartialHmr.svelte';
 	const jsTransform = '__JS_TRANSFORM_1__';
-	let dynamicImportComponent;
+	let DynamicImportComponent = $state();
 	function importDynamic() {
-		import('./components/DynamicImport.svelte').then((m) => (dynamicImportComponent = m.default));
+		import('./components/DynamicImport.svelte').then((m) => (DynamicImportComponent = m.default));
 	}
 </script>
 
@@ -17,10 +17,10 @@
 <p id="css-transform">Hello world</p>
 <StaticImport />
 <Dependency />
-{#if !dynamicImportComponent}
-	<button id="button-import-dynamic" on:click={importDynamic}>import dynamic component</button>
+{#if !DynamicImportComponent}
+	<button id="button-import-dynamic" onclick={importDynamic}>import dynamic component</button>
 {:else}
-	<svelte:component this={dynamicImportComponent} />
+	<DynamicImportComponent />
 {/if}
 <HmrTest id="hmr-test-1" />
 <HmrTest id="hmr-test-2" />

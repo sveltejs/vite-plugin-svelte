@@ -5,14 +5,16 @@
 /** @import { CompileOptions } from 'svelte/compiler' */
 /** @import { Plugin, ResolvedConfig, Rolldown, UserConfig } from 'vite' */
 
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as svelte from 'svelte/compiler';
 import { transformWithOxc } from 'vite';
 import { log } from '../utils/log.js';
 import { toRollupError } from '../utils/error.js';
-import { SVELTE_IMPORTS } from '../utils/constants.js';
+import { SVELTE_IMPORTS, TYPE_ATTRIBUTE_ID_REGEX } from '../utils/constants.js';
 import { isDepExcluded } from 'vitefu';
+import { filterNonModuleCompilerOptions } from './compile-module.js';
 
 /**
  * @typedef {NonNullable<Rolldown.Plugin>} RollupPlugin
@@ -29,6 +31,11 @@ const optimizeSvelteModuleTypeScriptPluginName = 'vite-plugin-svelte:optimize-mo
 export function setupOptimizer(api) {
 	/** @type {ResolvedConfig} */
 	let viteConfig;
+	/**
+	 * Changes with every resolved config while a custom compiler is set, see `rolldownOptimizerPlugin`
+	 * @type {string | undefined}
+	 */
+	let compilerCacheKey;
 
 	return {
 		name: 'vite-plugin-svelte:setup-optimizer',
@@ -43,13 +50,15 @@ export function setupOptimizer(api) {
 			};
 
 			// Add optimizer plugins to prebundle Svelte files.
+			/** @type {() => string | undefined} */
+			const cacheKey = () => compilerCacheKey;
 			optimizeDeps.rolldownOptions = {
 				plugins: [
-					rolldownOptimizerPlugin(api, name, consumer, true),
+					rolldownOptimizerPlugin(api, name, consumer, true, cacheKey),
 					// we need to compile any typescript files to javascript before it
 					// reaches `svelte.compileModule` (which only parses js)
 					rolldownOptimizerTypeScriptPlugin(),
-					rolldownOptimizerPlugin(api, name, consumer, false)
+					rolldownOptimizerPlugin(api, name, consumer, false, cacheKey)
 				]
 			};
 
@@ -61,14 +70,20 @@ export function setupOptimizer(api) {
 		},
 		configResolved(c) {
 			viteConfig = c;
+			compilerCacheKey = api.options.compiler
+				? `custom-compiler-${randomUUID().slice(0, 8)}`
+				: undefined;
 		},
 		async buildStart() {
 			if (!api.options.prebundleSvelteLibraries) return;
 			const changed = await svelteMetadataChanged(viteConfig.cacheDir, api.options);
 			if (changed) {
 				// Force Vite to optimize again. Although we mutate the config here, it works because
-				// Vite's optimizer runs after `buildStart()`.
+				// Vite's optimizer runs after `buildStart()`. Each environment reads its own `optimizeDeps`.
 				viteConfig.optimizeDeps.force = true;
+				for (const environment of Object.values(viteConfig.environments)) {
+					environment.optimizeDeps.force = true;
+				}
 			}
 		}
 	};
@@ -79,9 +94,10 @@ export function setupOptimizer(api) {
  * @param {string} environmentName
  * @param {'server'|'client'} consumer
  * @param {boolean} components
+ * @param {() => string | undefined} cacheKey
  * @return {Rolldown.Plugin}
  */
-function rolldownOptimizerPlugin(api, environmentName, consumer, components) {
+function rolldownOptimizerPlugin(api, environmentName, consumer, components, cacheKey) {
 	const name = components ? optimizeSveltePluginName : optimizeSvelteModulePluginName;
 	const statsName = components ? 'prebundle library components' : 'prebundle library modules';
 	const includeRe = components ? /^[^?#]+\.svelte(?:[?#]|$)/ : /^[^?#]+\.svelte\.[jt]s(?:[?#]|$)/;
@@ -91,7 +107,13 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components) {
 
 	/**@type {Rolldown.Plugin}*/
 	const plugin = {
-		name
+		// Vite puts these names in each environment's optimizer cache key. A custom compiler has no
+		// reliable key of its own, so while one is set every resolved config prebundles again, in every
+		// environment and whether or not buildStart runs before the optimizer.
+		get name() {
+			const key = cacheKey();
+			return key ? `${name}:${key}` : name;
+		}
 	};
 
 	plugin.options = (opts) => {
@@ -101,19 +123,19 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components) {
 			delete plugin.buildEnd;
 		} else {
 			plugin.transform = {
-				filter: { id: includeRe },
+				filter: { id: { include: includeRe, exclude: TYPE_ATTRIBUTE_ID_REGEX } },
 				/**
 				 * @param {string} code
 				 * @param {string} filename
 				 */
 				async handler(code, filename) {
 					try {
+						const environment =
+							/**
+							 * Given the order of plugin execution, we can be sure that the environment is already there.
+							 * @type {import("vite").Environment}
+							 */ (api.options.server?.environments[environmentName]);
 						if (components) {
-							const environment =
-								/**
-								 * Given the order of plugin execution, we can be sure that the environment is already there.
-								 * @type {import("vite").Environment}
-								 */ (api.options.server?.environments[environmentName]);
 							return await compileSvelte(
 								api.options,
 								{ filename, code },
@@ -126,6 +148,7 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components) {
 							api.options,
 							{ filename, code },
 							generate,
+							environment,
 							statsCollection
 						);
 					} catch (e) {
@@ -163,7 +186,9 @@ function rolldownOptimizerTypeScriptPlugin() {
 			delete plugin.transform;
 		} else {
 			plugin.transform = {
-				filter: { id: /^[^?#]+\.svelte\.ts(?:[?#]|$)/ },
+				filter: {
+					id: { include: /^[^?#]+\.svelte\.ts(?:[?#]|$)/, exclude: TYPE_ATTRIBUTE_ID_REGEX }
+				},
 				/**
 				 * @param {string} code
 				 * @param {string} filename
@@ -221,7 +246,9 @@ async function compileSvelte(options, { filename, code }, generate, environment,
 
 	if (options.preprocess) {
 		try {
-			preprocessed = await svelte.preprocess(code, options.preprocess, { filename });
+			preprocessed = await (options.compiler ?? svelte).preprocess(code, options.preprocess, {
+				filename
+			});
 		} catch (e) {
 			e.message = `Error while preprocessing ${filename}${e.message ? ` - ${e.message}` : ''}`;
 			throw e;
@@ -256,7 +283,7 @@ async function compileSvelte(options, { filename, code }, generate, environment,
 			}
 		: compileOptions;
 	const endStat = statsCollection?.start(filename);
-	const compiled = svelte.compile(finalCode, finalCompileOptions);
+	const compiled = (options.compiler ?? svelte).compile(finalCode, finalCompileOptions);
 	if (endStat) {
 		endStat();
 	}
@@ -270,16 +297,35 @@ async function compileSvelte(options, { filename, code }, generate, environment,
  * @param {ResolvedOptions} options
  * @param {{ filename: string; code: string }} input
  * @param {'client'|'server'} generate
+ * @param {import('vite').Environment} environment
  * @param {StatCollection} [statsCollection]
  * @returns {Promise<Code>}
  */
-async function compileSvelteModule(options, { filename, code }, generate, statsCollection) {
-	const endStat = statsCollection?.start(filename);
-	const compiled = svelte.compileModule(code, {
+async function compileSvelteModule(
+	options,
+	{ filename, code },
+	generate,
+	environment,
+	statsCollection
+) {
+	/** @type {CompileOptions} */
+	const compileOptions = {
+		...options.compilerOptions,
 		dev: options.compilerOptions?.dev ?? true, // default to dev: true because prebundling is only used in dev
 		filename,
 		generate
+	};
+	const dynamicCompileOptions = await options.dynamicCompileOptions?.({
+		filename,
+		code,
+		compileOptions,
+		environment
 	});
+	const endStat = statsCollection?.start(filename);
+	const compiled = (options.compiler ?? svelte).compileModule(
+		code,
+		filterNonModuleCompilerOptions({ ...compileOptions, ...dynamicCompileOptions })
+	);
 	if (endStat) {
 		endStat();
 	}

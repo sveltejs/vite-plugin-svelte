@@ -88,7 +88,10 @@ export function compileModule(api) {
 					);
 				}
 				try {
-					const compileResult = svelteCompiler.compileModule(code, finalModuleCompileOptions);
+					const compileResult = (options.compiler ?? svelteCompiler).compileModule(
+						code,
+						finalModuleCompileOptions
+					);
 					logCompilerWarnings(moduleRequest, compileResult.warnings, options);
 					return compileResult.js;
 				} catch (e) {
@@ -105,7 +108,7 @@ export function compileModule(api) {
  * @param {CompileOptions} compilerOptions
  * @return {ModuleCompileOptions}
  */
-function filterNonModuleCompilerOptions(compilerOptions) {
+export function filterNonModuleCompilerOptions(compilerOptions) {
 	/** @type {Array<keyof ModuleCompileOptions>} */
 	const knownModuleCompileOptionNames = [
 		'dev',

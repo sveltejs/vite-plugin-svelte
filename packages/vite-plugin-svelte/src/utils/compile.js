@@ -93,7 +93,10 @@ export function createCompileSvelte() {
 		/** @type {CompileResult} */
 		let compiled;
 		try {
-			compiled = svelte.compile(finalCode, { ...finalCompileOptions, filename });
+			compiled = (options.compiler ?? svelte).compile(finalCode, {
+				...finalCompileOptions,
+				filename
+			});
 
 			// patch output with partial accept until svelte does it
 			// TODO remove later

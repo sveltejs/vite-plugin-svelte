@@ -13,6 +13,7 @@ import { arraify } from '../utils/options.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { normalizePath } from 'vite';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 /**
  * @param {PluginAPI} api
@@ -69,13 +70,22 @@ export function preprocess(api) {
 				if (!svelteRequest) {
 					return;
 				}
+				const bundledDev = isBundledDev(this.environment);
 				try {
 					const preprocessed = await preprocessSvelte(svelteRequest, code, options);
 					dependenciesCache?.update(svelteRequest, preprocessed?.dependencies ?? []);
+					if (bundledDev) {
+						api.bundledDevCss.preprocessed(
+							this.environment,
+							svelteRequest.filename,
+							preprocessed?.dependencies ?? []
+						);
+					}
 					if (!preprocessed) {
 						return;
 					}
-					if (options.isBuild && this.environment.config.build.watch && preprocessed.dependencies) {
+					const isBuildWatch = options.isBuild && this.environment.config.build.watch;
+					if ((isBuildWatch || bundledDev) && preprocessed.dependencies) {
 						for (const dep of preprocessed.dependencies) {
 							this.addWatchFile(dep);
 						}
@@ -117,7 +127,9 @@ function createPreprocessSvelte(options, resolvedConfig) {
 		let preprocessed;
 		if (preprocessors && preprocessors.length > 0) {
 			try {
-				preprocessed = await svelte.preprocess(code, preprocessors, { filename }); // full filename here so postcss works
+				preprocessed = await (options.compiler ?? svelte).preprocess(code, preprocessors, {
+					filename
+				}); // full filename here so postcss works
 			} catch (e) {
 				e.message = `Error while preprocessing ${filename}${e.message ? ` - ${e.message}` : ''}`;
 				throw e;

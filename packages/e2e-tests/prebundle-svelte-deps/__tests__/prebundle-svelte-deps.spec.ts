@@ -3,10 +3,10 @@ import {
 	editFile,
 	getColor,
 	getText,
-	IS_SVELTE_BASELINE,
 	isBuild,
 	page,
 	readVitePrebundleMetadata,
+	SVELTE_DEPENDS_ON_CLSX,
 	waitForServerRestartAndPageReload
 } from '~utils';
 
@@ -47,12 +47,7 @@ if (!isBuild) {
 		expect(optimizedPaths).toContain('e2e-test-dep-svelte-nested');
 		expect(optimizedPaths).toContain('e2e-test-dep-svelte-module');
 		expect(optimizedPaths).toContain('svelte');
-		if (!IS_SVELTE_BASELINE) {
-			// clsx was added after svelte 5.0.0
-			expect(optimizedPaths).toContain('svelte > clsx');
-		} else {
-			expect(optimizedPaths).not.toContain('svelte > clsx');
-		}
+		expect(optimizedPaths.includes('svelte > clsx')).toBe(SVELTE_DEPENDS_ON_CLSX);
 	});
 
 	test('should not optimize excluded svelte dependencies', () => {

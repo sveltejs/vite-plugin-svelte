@@ -48,7 +48,7 @@ export default defineConfig({
 	test: {
 		include,
 		exclude,
-		setupFiles: ['./packages/e2e-tests/vitestSetup.ts'],
+		setupFiles: ['./packages/e2e-tests/testUtils.ts'],
 		globalSetup: ['./packages/e2e-tests/vitestGlobalSetup.ts'],
 		testTimeout: timeout,
 		hookTimeout: timeout,

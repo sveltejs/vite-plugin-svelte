@@ -3,6 +3,7 @@
 
 import { log } from '../utils/log.js';
 import { SVELTE_VIRTUAL_STYLE_ID_REGEX } from '../utils/constants.js';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 const filter = { id: SVELTE_VIRTUAL_STYLE_ID_REGEX };
 
@@ -38,6 +39,20 @@ export function loadCompiledCss(api) {
 				const svelteRequest = api.idParser(id, ssr);
 				if (!svelteRequest) {
 					return;
+				}
+
+				if (isBundledDev(this.environment)) {
+					const { filename } = svelteRequest;
+					// The bundler currently doesn't reload a ?query module when its file
+					// changes, so we need to track them manually for now
+					// see https://github.com/rolldown/rolldown/issues/10962
+					this.addWatchFile(filename);
+					// The bundler loads the css while the component recompiles, so without
+					// waiting for the component the page would get the previous css
+					await this.load({ id: filename });
+					for (const dep of api.bundledDevCss.dependencies(this.environment, filename)) {
+						this.addWatchFile(dep);
+					}
 				}
 
 				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
