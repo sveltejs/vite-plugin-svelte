@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+	mapDiagnosticsToSource,
 	removeLangSuffix,
 	mapToRelative,
 	chainInjectedCssSourcemap
@@ -92,5 +93,22 @@ describe('chainInjectedCssSourcemap', () => {
 		expect(
 			await chainInjectedCssSourcemap(code, '<p>hello</p>', getInputMap, '/src/App.svelte')
 		).toBe(code);
+	});
+});
+
+describe('mapDiagnosticsToSource', () => {
+	it('keeps positions in code that is not in the source', () => {
+		const diagnostic = /** @type {any} */ ({
+			start: { line: 1, column: 4, character: 4 },
+			end: { line: 1, column: 5, character: 5 }
+		});
+		const expected = structuredClone(diagnostic);
+		mapDiagnosticsToSource([diagnostic], {
+			sources: ['a.svelte.ts'],
+			sourcesContent: ['foo'],
+			names: [],
+			mappings: 'AAAA,I;'
+		});
+		expect(diagnostic).toEqual(expected);
 	});
 });

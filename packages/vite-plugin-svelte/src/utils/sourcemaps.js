@@ -189,16 +189,32 @@ async function addMissingSourcesContent(map, filename) {
  */
 export function mapDiagnosticsToSource(diagnostics, map) {
 	const sourceMap = new SourceMap(map);
-	const source = map.sourcesContent?.[0];
+	/** @type {string[]} */
+	const lines = map.sourcesContent?.[0]?.split('\n') ?? [];
 	for (const diagnostic of diagnostics) {
-		for (const position of [diagnostic.start, diagnostic.end]) {
-			const entry = position && sourceMap.findEntry(position.line - 1, position.column);
-			if (entry && 'originalLine' in entry) {
-				position.line = entry.originalLine + 1;
-				position.column = entry.originalColumn;
-				if (position === diagnostic.start) {
-					diagnostic.frame = source && codeFrame(source, position);
-				}
+		for (const [i, location] of [diagnostic.start, diagnostic.end].entries()) {
+			if (!location) {
+				continue;
+			}
+			const { originalLine, originalColumn } =
+				/** @type {{ originalLine?: number, originalColumn: number }} */ (
+					sourceMap.findEntry(location.line - 1, location.column)
+				);
+			// generated code has no original line
+			if (originalLine === undefined || lines[originalLine] === undefined) {
+				continue;
+			}
+			location.line = originalLine + 1;
+			location.column = originalColumn;
+			location.character = location.column;
+			for (const line of lines.slice(0, originalLine)) {
+				location.character += line.length + 1;
+			}
+			if (diagnostic.position) {
+				diagnostic.position[i] = location.character;
+			}
+			if (location === diagnostic.start) {
+				diagnostic.frame = codeFrame(lines, location);
 			}
 		}
 	}
@@ -207,14 +223,13 @@ export function mapDiagnosticsToSource(diagnostics, map) {
 /**
  * same format as the frames of svelte
  *
- * @param {string} source
+ * @param {string[]} lines
  * @param {{ line: number, column: number }} start
  */
-function codeFrame(source, { line, column }) {
+function codeFrame(lines, { line, column }) {
 	const first = Math.max(0, line - 3);
 	const width = String(line + 2).length;
-	const rows = source
-		.split('\n')
+	const rows = lines
 		.slice(first, line + 2)
 		.map((text, i) => `${String(first + i + 1).padStart(width)}: ${text}`);
 	const beforeCaret = rows[line - first - 1].slice(0, width + 2 + column);

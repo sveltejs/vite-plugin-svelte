@@ -32,13 +32,15 @@ async function compile(code) {
 
 describe('compileModule', () => {
 	it('reports warnings at their position before types were stripped', async () => {
-		const { warnings } = await compile(`interface Options {
+		const code = `interface Options {
 	start: number;
 }
 export function create(options: Options) { return new (class {
 	count = $state(options.start);
-})(); }`);
+})(); }`;
+		const { warnings } = await compile(code);
 		expect(warnings).toHaveLength(1);
+		expect(code.slice(...warnings[0].position)).toMatch(/^new \(class/);
 		expect(warnings[0].start).toMatchObject({ line: 4, column: 50 });
 	});
 

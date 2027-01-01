@@ -107,10 +107,12 @@ export function compileModule(api) {
 					const error = toRollupError(e, options);
 					if (error.loc) {
 						error.loc.file = filename;
+						if (!this.environment.config.isBundled) {
+							// without this vite maps the position twice
+							error.pluginCode = code;
+							error.plugin = plugin.name;
+						}
 					}
-					// without this vite maps the position twice
-					error.pluginCode = code;
-					error.plugin = plugin.name;
 					throw error;
 				}
 			}
