@@ -28,15 +28,12 @@ auditConfig:
     - 'GHSA-3g3m-2fjr-6pw4' # glob via stylus, an optional peer dependency of old vite versions vitefu allows
     - 'GHSA-g3hv-75wg-m249' # minimatch via the same stylus path
 
-overrides:
-  # use the svelte range from the root package.json everywhere, so a bump there reaches every package
-  'svelte': '$svelte'
-
 # pnpm catalogs are currently only suitable for dependencies that
 # wouldn't require publishing a new package version
 # see https://github.com/changesets/changesets/issues/1707
 catalog:
   '@sveltejs/kit': ^3.0.0
+  svelte: ^5.60.0
   vite: ^8.0.12
 
 # needed for _test_dependencies
