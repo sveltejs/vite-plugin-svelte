@@ -8,7 +8,6 @@
 import { toRollupError } from '../utils/error.js';
 import { mapToRelative } from '../utils/sourcemaps.js';
 import * as svelte from 'svelte/compiler';
-import { hasModuleTypeOverride } from '../utils/id.js';
 import { log } from '../utils/log.js';
 import { arraify } from '../utils/options.js';
 import fs from 'node:fs';
@@ -65,10 +64,7 @@ export function preprocess(api) {
 			dependenciesCache?.clear();
 		},
 		transform: {
-			async handler(code, id, opts) {
-				if (hasModuleTypeOverride(opts)) {
-					return;
-				}
+			async handler(code, id) {
 				const ssr = this.environment.config.consumer === 'server';
 				const svelteRequest = api.idParser(id, ssr);
 				if (!svelteRequest) {

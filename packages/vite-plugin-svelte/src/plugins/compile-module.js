@@ -4,7 +4,7 @@
 /** @import { CompileOptions, ModuleCompileOptions } from 'svelte/compiler' */
 /** @import { Plugin } from 'vite' */
 
-import { buildModuleIdFilter, buildModuleIdParser, hasModuleTypeOverride } from '../utils/id.js';
+import { buildModuleIdFilter, buildModuleIdParser } from '../utils/id.js';
 import * as svelteCompiler from 'svelte/compiler';
 import { log, logCompilerWarnings } from '../utils/log.js';
 import { toRollupError } from '../utils/error.js';
@@ -40,10 +40,7 @@ export function compileModule(api) {
 			staticModuleCompileOptions = filterNonModuleCompilerOptions(options.compilerOptions);
 		},
 		transform: {
-			async handler(code, id, opts) {
-				if (hasModuleTypeOverride(opts)) {
-					return;
-				}
+			async handler(code, id) {
 				const ssr = this.environment.config.consumer === 'server';
 				const moduleRequest = idParser(id, ssr);
 				if (!moduleRequest) {

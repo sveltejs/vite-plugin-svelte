@@ -4,7 +4,6 @@
 /** @import { Plugin } from 'vite' */
 
 import { toRollupError } from '../utils/error.js';
-import { hasModuleTypeOverride } from '../utils/id.js';
 import { logCompilerWarnings } from '../utils/log.js';
 import { isBundledDev } from '../utils/bundled-dev-css.js';
 
@@ -32,10 +31,7 @@ export function compile(api) {
 			compileSvelte = api.compileSvelte;
 		},
 		transform: {
-			async handler(code, id, opts) {
-				if (hasModuleTypeOverride(opts)) {
-					return;
-				}
+			async handler(code, id) {
 				const ssr = this.environment.config.consumer === 'server';
 				const svelteRequest = api.idParser(id, ssr);
 				if (!svelteRequest || svelteRequest.raw) {
