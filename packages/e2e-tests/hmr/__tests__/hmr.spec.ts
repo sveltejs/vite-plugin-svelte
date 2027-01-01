@@ -12,6 +12,7 @@ import {
 	removeFile,
 	editViteConfig,
 	browserLogs,
+	page,
 	waitForServerRestartAndPageReload
 } from '~utils';
 
@@ -164,6 +165,27 @@ if (!isBuild) {
 				expect(hmrCount('App.svelte')).toBe(updates + 2);
 				expect(hmrCount('GlobTest.svelte')).toBe(componentUpdates);
 			}
+		});
+
+		test('should restore a component matching import.meta.glob after fixing a compile error', async () => {
+			const file = 'src/components/GlobTest.svelte';
+			const content = '<p id="glob-test">test</p><style>p { color: red }</style>';
+			const getGlobColor = () => getColor('#glob-test');
+			addFile(file, content);
+			await expect.poll(getGlobColor).toBe('red');
+			removeFile(file);
+			await expect.poll(getGlobColor).toBeNull();
+			addFile(file, '{#if}');
+			await page.locator('vite-error-overlay').waitFor({ state: 'attached' });
+			addFile(file, content);
+			await expect
+				.poll(async () => {
+					await page.reload();
+					return getGlobColor();
+				})
+				.toBe('red');
+			removeFile(file);
+			await expect.poll(getGlobColor).toBeNull();
 		});
 
 		test('should work with emitCss: false in vite config', async () => {
