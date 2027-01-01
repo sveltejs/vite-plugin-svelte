@@ -58,6 +58,8 @@ export default {
 };
 ```
 
+The plugin's `loadSvelteConfig` helper only reads the Svelte config file. If you're writing a tool that also needs options passed inline in `vite.config.*`, use `loadConfig` from [`@sveltejs/load-config`](https://github.com/sveltejs/language-tools/tree/master/packages/load-config) with the project directory instead. This can execute the project's Vite config, so don't call it from a Vite config hook.
+
 ### Config file extension
 
 The Svelte config should always be written in ESM syntax. Depending on Node's mode, make sure you're using the correct extension.
