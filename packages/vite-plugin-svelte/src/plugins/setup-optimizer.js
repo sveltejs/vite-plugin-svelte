@@ -7,6 +7,7 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import * as svelte from 'svelte/compiler';
+import { transformWithOxc } from 'vite';
 import { log } from '../utils/log.js';
 import { toRollupError } from '../utils/error.js';
 import { SVELTE_IMPORTS, TYPE_ATTRIBUTE_ID_REGEX } from '../utils/constants.js';
@@ -25,6 +26,7 @@ import { filterNonModuleCompilerOptions } from './compile-module.js';
 
 const optimizeSveltePluginName = 'vite-plugin-svelte:optimize';
 const optimizeSvelteModulePluginName = 'vite-plugin-svelte:optimize-module';
+const optimizeSvelteModuleTypeScriptPluginName = 'vite-plugin-svelte:optimize-module-typescript';
 
 /**
  * @param {PluginAPI} api
@@ -55,6 +57,9 @@ export function setupOptimizer(api) {
 			optimizeDeps.rolldownOptions = {
 				plugins: [
 					rolldownOptimizerPlugin(api, name, consumer, true, cacheKey),
+					// we need to compile any typescript files to javascript before it
+					// reaches `svelte.compileModule` (which only parses js)
+					rolldownOptimizerTypeScriptPlugin(),
 					rolldownOptimizerPlugin(api, name, consumer, false, cacheKey)
 				]
 			};
@@ -105,11 +110,7 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components, cac
 	};
 
 	plugin.options = (opts) => {
-		// @ts-expect-error plugins is an array here
-		const isScanner = opts.plugins.some(
-			(/** @type {{ name: string; } | undefined} */ p) => p?.name === 'vite:dep-scan:resolve'
-		);
-		if (isScanner) {
+		if (isScanner(opts)) {
 			delete plugin.buildStart;
 			delete plugin.transform;
 			delete plugin.buildEnd;
@@ -160,6 +161,55 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components, cac
 	};
 
 	return plugin;
+}
+
+/**
+ * Transpiles `.svelte.ts` modules to JavaScript before they reach `svelte.compileModule`.
+ * Rolldown only does this after plugin transforms, which is too late for us
+ * @return {Rolldown.Plugin}
+ */
+function rolldownOptimizerTypeScriptPlugin() {
+	/** @type {Rolldown.Plugin} */
+	const plugin = {
+		name: optimizeSvelteModuleTypeScriptPluginName
+	};
+
+	plugin.options = (opts) => {
+		if (isScanner(opts)) {
+			delete plugin.transform;
+		} else {
+			plugin.transform = {
+				filter: {
+					id: { include: /^[^?#]+\.svelte\.ts(?:[?#]|$)/, exclude: TYPE_ATTRIBUTE_ID_REGEX }
+				},
+				/**
+				 * @param {string} code
+				 * @param {string} filename
+				 */
+				async handler(code, filename) {
+					const { code: js, map } = await transformWithOxc(code, filename, {
+						lang: 'ts',
+						target: 'esnext'
+					});
+					return { code: js, map, moduleType: 'js' };
+				}
+			};
+		}
+	};
+
+	return plugin;
+}
+
+/**
+ * Checks if we're currently in the `optimizeDeps` scanner phase so that we can
+ * potentially skip unnecessary work.
+ * @param {Rolldown.InputOptions} opts
+ * @returns {boolean}
+ */
+function isScanner(opts) {
+	return /** @type {Plugin[]} */ (opts.plugins).some(
+		(/** @type {{ name: string; } | undefined} */ p) => p?.name === 'vite:dep-scan:resolve'
+	);
 }
 
 /**

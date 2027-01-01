@@ -21,6 +21,7 @@ describe('setupOptimizer', () => {
 	it('keeps the prebundle cache key without a custom compiler', () => {
 		expect(names({})).toEqual([
 			'vite-plugin-svelte:optimize',
+			'vite-plugin-svelte:optimize-module-typescript',
 			'vite-plugin-svelte:optimize-module'
 		]);
 		expect(names({ prebundleSvelteLibraries: false })).toEqual(names({}));
