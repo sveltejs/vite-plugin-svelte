@@ -182,46 +182,68 @@ async function addMissingSourcesContent(map, filename) {
 /**
  * move the positions of svelte warnings or errors from the compiled code back to the source file
  *
- * diagnostics are modified in place
+ * diagnostics are modified in place, those without a position in the source file are left untouched
  *
  * @param {Array<import('svelte/compiler').Warning & { frame?: string }>} diagnostics
- * @param {any} map sourcemap of the transforms before svelte
+ * @param {any} inputMap sourcemap of the transforms before svelte
+ * @param {string} code the compiled code
+ * @param {string} filename absolute path to the svelte file
+ * @returns {Promise<boolean>} true if a position was moved
  */
-export function mapDiagnosticsToSource(diagnostics, map) {
-	const sourceMap = new SourceMap(map);
-	/** @type {string[]} */
-	const lines = map.sourcesContent?.[0]?.split('\n') ?? [];
-	for (const diagnostic of diagnostics) {
-		for (const [i, location] of [diagnostic.start, diagnostic.end].entries()) {
-			if (!location) {
-				continue;
-			}
-			const { originalLine, originalColumn } =
-				/** @type {{ originalLine?: number, originalColumn: number }} */ (
-					sourceMap.findEntry(location.line - 1, location.column)
-				);
-			// generated code has no original line
-			if (originalLine === undefined || lines[originalLine] === undefined) {
-				continue;
-			}
-			location.line = originalLine + 1;
-			location.column = originalColumn;
-			location.character = location.column;
-			for (const line of lines.slice(0, originalLine)) {
-				location.character += line.length + 1;
-			}
-			if (diagnostic.position) {
-				diagnostic.position[i] = location.character;
-			}
-			if (location === diagnostic.start) {
-				diagnostic.frame = codeFrame(lines, location);
-			}
-		}
+export async function mapDiagnosticsToSource(diagnostics, inputMap, code, filename) {
+	const map = { ...inputMap };
+	await addMissingSourcesContent(map, filename);
+	/** @type {string | undefined} */
+	const source = map.sourcesContent[map.sources.indexOf(filename)];
+	if (!source || source === code) {
+		return false;
 	}
+	const lines = source.split('\n');
+	const sourceMap = new SourceMap(map);
+
+	/**
+	 * @param {number} line
+	 * @param {number} column
+	 * @param {number} length of the code to include after the position
+	 */
+	const locate = (line, column, length) => {
+		const entry = /** @type {any} */ (sourceMap.findEntry(line - 1, column));
+		const text = lines[entry.originalLine];
+		if (text === undefined || entry.originalSource !== filename) {
+			return;
+		}
+		// entries only mark the start of a token, and can be missing for a whole line
+		const offset = entry.generatedLine === line - 1 ? column - entry.generatedColumn : 0;
+		const originalColumn = Math.min(entry.originalColumn + offset + length, text.length);
+		return {
+			line: entry.originalLine + 1,
+			column: originalColumn,
+			character: lines
+				.slice(0, entry.originalLine)
+				.reduce((sum, { length }) => sum + length + 1, originalColumn)
+		};
+	};
+
+	let mapped = false;
+	for (const diagnostic of diagnostics) {
+		const { start, end } = diagnostic;
+		const mappedStart = start && locate(start.line, start.column, 0);
+		if (!mappedStart) {
+			continue;
+		}
+		// the end is exclusive, only the character before it is part of the reported code
+		const mappedEnd = (end && locate(end.line, end.column - 1, 1)) ?? mappedStart;
+		diagnostic.start = mappedStart;
+		diagnostic.end = mappedEnd;
+		diagnostic.position = [mappedStart.character, mappedEnd.character];
+		diagnostic.frame = codeFrame(lines, mappedStart);
+		mapped = true;
+	}
+	return mapped;
 }
 
 /**
- * same format as the frames of svelte
+ * like the frames of svelte, with the caret at the start of the reported code
  *
  * @param {string[]} lines
  * @param {{ line: number, column: number }} start

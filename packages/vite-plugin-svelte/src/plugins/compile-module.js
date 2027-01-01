@@ -89,29 +89,33 @@ export function compileModule(api) {
 					);
 				}
 				let compileResult;
+				let mapped = false;
 				try {
 					compileResult = (options.compiler ?? svelteCompiler).compileModule(
 						code,
 						finalModuleCompileOptions
 					);
 					if (compileResult.warnings.length > 0) {
-						mapDiagnosticsToSource(compileResult.warnings, this.getCombinedSourcemap());
+						mapped = await mapDiagnosticsToSource(
+							compileResult.warnings,
+							this.getCombinedSourcemap(),
+							code,
+							filename
+						);
 					}
 					logCompilerWarnings(moduleRequest, compileResult.warnings, options);
 					return compileResult.js;
 				} catch (e) {
 					// a warning thrown by onwarn is already mapped
 					if (!compileResult) {
-						mapDiagnosticsToSource([e], this.getCombinedSourcemap());
+						mapped = await mapDiagnosticsToSource([e], this.getCombinedSourcemap(), code, filename);
 					}
 					const error = toRollupError(e, options);
-					if (error.loc) {
+					if (error.loc && mapped && !this.environment.config.isBundled) {
 						error.loc.file = filename;
-						if (!this.environment.config.isBundled) {
-							// without this vite maps the position twice
-							error.pluginCode = code;
-							error.plugin = plugin.name;
-						}
+						// without this vite maps the position twice
+						error.pluginCode = code;
+						error.plugin = plugin.name;
 					}
 					throw error;
 				}
