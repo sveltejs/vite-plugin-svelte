@@ -57,6 +57,12 @@ describe.runIf(!isBuild)('ssrLoadModule', () => {
 		await expect(result).toMatchFileSnapshot(snapshotFilename('ssr-raw'));
 	});
 
+	test('styles requested before their component', async () => {
+		const css = (await vite.ssrLoadModule('./src/Styled.svelte?inline&svelte&type=style&lang.css'))
+			.default;
+		expect(css).toMatch(/^\s*p\.svelte-/);
+	});
+
 	// Vite added experimental.importAttributes in 8.5.0.
 	const [major, minor] = version.split('.').map(Number);
 	test.runIf(major > 8 || minor >= 5)('text import', async () => {
