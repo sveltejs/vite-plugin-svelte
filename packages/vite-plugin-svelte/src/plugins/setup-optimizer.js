@@ -3,11 +3,9 @@
 /** @import { PluginAPI } from '../types/plugin-api.js' */
 /** @import { StatCollection } from '../types/vite-plugin-svelte-stats.js' */
 /** @import { CompileOptions } from 'svelte/compiler' */
-/** @import { Plugin, ResolvedConfig, Rolldown, UserConfig } from 'vite' */
+/** @import { Plugin, Rolldown, UserConfig } from 'vite' */
 
-import { randomUUID } from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
 import * as svelte from 'svelte/compiler';
 import { log } from '../utils/log.js';
 import { toRollupError } from '../utils/error.js';
@@ -33,13 +31,11 @@ const optimizeSvelteModulePluginName = 'vite-plugin-svelte:optimize-module';
  * @returns {Plugin}
  */
 export function setupOptimizer(api) {
-	/** @type {ResolvedConfig} */
-	let viteConfig;
 	/**
-	 * Changes with every resolved config while a custom compiler is set, see `rolldownOptimizerPlugin`
+	 * changes with the Svelte options, or on every start with a custom compiler, which has no reliable key
 	 * @type {string | undefined}
 	 */
-	let compilerCacheKey;
+	let optionsCacheKey;
 
 	return {
 		name: 'vite-plugin-svelte:setup-optimizer',
@@ -55,7 +51,7 @@ export function setupOptimizer(api) {
 
 			// Add optimizer plugins to prebundle Svelte files.
 			/** @type {() => string | undefined} */
-			const cacheKey = () => compilerCacheKey;
+			const cacheKey = () => optionsCacheKey;
 			optimizeDeps.rolldownOptions = {
 				plugins: [
 					rolldownOptimizerPlugin(api, name, consumer, true, cacheKey),
@@ -69,22 +65,14 @@ export function setupOptimizer(api) {
 
 			return { optimizeDeps };
 		},
-		configResolved(c) {
-			viteConfig = c;
-			compilerCacheKey = api.options.compiler
-				? `custom-compiler-${randomUUID().slice(0, 8)}`
-				: undefined;
-		},
-		async buildStart() {
-			if (!api.options.prebundleSvelteLibraries) return;
-			const changed = await svelteMetadataChanged(viteConfig.cacheDir, api.options);
-			if (changed) {
-				// Force Vite to optimize again. Although we mutate the config here, it works because
-				// Vite's optimizer runs after `buildStart()`. Each environment reads its own `optimizeDeps`.
-				viteConfig.optimizeDeps.force = true;
-				for (const environment of Object.values(viteConfig.environments)) {
-					environment.optimizeDeps.force = true;
-				}
+		configResolved() {
+			const { options } = api;
+			if (options.compiler) {
+				optionsCacheKey = `custom-compiler-${randomUUID().slice(0, 8)}`;
+			} else if (options.prebundleSvelteLibraries) {
+				optionsCacheKey = `options-${hashOptions(options)}`;
+			} else {
+				optionsCacheKey = undefined;
 			}
 		}
 	};
@@ -108,9 +96,8 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components, cac
 
 	/**@type {Rolldown.Plugin}*/
 	const plugin = {
-		// Vite puts these names in each environment's optimizer cache key. A custom compiler has no
-		// reliable key of its own, so while one is set every resolved config prebundles again, in every
-		// environment and whether or not buildStart runs before the optimizer.
+		// Vite puts these names in the optimizer cache key, which also versions the prebundled urls
+		// `optimizeDeps.force` keeps the old urls, so browsers would show their stale cached copy
 		get name() {
 			const key = cacheKey();
 			return key ? `${name}:${key}` : name;
@@ -302,43 +289,14 @@ const PREBUNDLE_SENSITIVE_OPTIONS = /** @type {const} */ ([
 ]);
 
 /**
- * stores svelte metadata in cache dir and compares if it has changed
- *
- * @param {string} cacheDir
- * @param {ResolvedOptions} options
- * @returns {Promise<boolean>} Whether the Svelte metadata has changed
+ * @param {PrebundleOptions} options
+ * @returns {string}
  */
-async function svelteMetadataChanged(cacheDir, options) {
-	const svelteMetadata = generateSvelteMetadata(options);
-	const svelteMetadataPath = path.resolve(cacheDir, '_svelte_metadata.json');
-
-	const currentSvelteMetadata = JSON.stringify(svelteMetadata, (_, value) => {
-		// Handle preprocessors
+function hashOptions(options) {
+	const values = PREBUNDLE_SENSITIVE_OPTIONS.map((key) => options[key]);
+	const json = JSON.stringify(values, (_, value) => {
+		// Handle preprocessors and dynamicCompileOptions
 		return typeof value === 'function' ? value.toString() : value;
 	});
-
-	/** @type {string | undefined} */
-	let existingSvelteMetadata;
-	try {
-		existingSvelteMetadata = await fs.readFile(svelteMetadataPath, 'utf8');
-	} catch {
-		// ignore
-	}
-
-	await fs.mkdir(cacheDir, { recursive: true });
-	await fs.writeFile(svelteMetadataPath, currentSvelteMetadata);
-	return currentSvelteMetadata !== existingSvelteMetadata;
-}
-
-/**
- * @param {ResolvedOptions} options
- * @returns {Partial<ResolvedOptions>}
- */
-function generateSvelteMetadata(options) {
-	/** @type {Record<string, any>} */
-	const metadata = {};
-	for (const key of PREBUNDLE_SENSITIVE_OPTIONS) {
-		metadata[key] = options[key];
-	}
-	return metadata;
+	return createHash('sha256').update(json).digest('hex').slice(0, 8);
 }
