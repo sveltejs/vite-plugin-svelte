@@ -12,6 +12,7 @@ import {
 	removeFile,
 	editViteConfig,
 	browserLogs,
+	page,
 	waitForServerRestartAndPageReload
 } from '~utils';
 
@@ -149,6 +150,34 @@ if (!isBuild) {
 			expect(await getText('#hmr-without-context')).toContain('x=0 y=2 slot=');
 			expect(hmrCount('UsingNamed.svelte'), 'updates for UsingNamed.svelte').toBe(1);
 			expect(hmrCount('UsingDefault.svelte'), 'updates for UsingDefault.svelte').toBe(0);
+		});
+
+		test('should hot update a component when import.meta.glob matches change', async () => {
+			const file = 'src/components/GlobTest.svelte';
+			const getGlobColor = () => getColor('#glob-test');
+			for (const color of ['red', 'blue']) {
+				const updates = hmrCount('App.svelte');
+				addFile(file, `<p id="glob-test">test</p><style>p { color: ${color} }</style>`);
+				await expect.poll(getGlobColor).toBe(color);
+				const componentUpdates = hmrCount('GlobTest.svelte');
+				removeFile(file);
+				await expect.poll(getGlobColor).toBeNull();
+				expect(hmrCount('App.svelte')).toBe(updates + 2);
+				expect(hmrCount('GlobTest.svelte')).toBe(componentUpdates);
+			}
+
+			// restoring it with a compile error shouldn't keep it missing after the error is fixed
+			addFile(file, '{#if}');
+			await page.locator('vite-error-overlay').waitFor({ state: 'attached' });
+			addFile(file, '<p id="glob-test">fixed</p>');
+			await expect
+				.poll(async () => {
+					await page.reload();
+					return getText('#glob-test');
+				})
+				.toBe('fixed');
+			removeFile(file);
+			await expect.poll(getGlobColor).toBeNull();
 		});
 
 		test('should work with emitCss: false in vite config', async () => {

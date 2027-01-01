@@ -61,3 +61,9 @@ export const DEFAULT_SVELTE_MODULE_INFIX = ['.svelte.'];
 export const DEFAULT_SVELTE_MODULE_EXT = ['.js', '.ts'];
 
 export const SVELTE_VIRTUAL_STYLE_ID_REGEX = /[?&]svelte&type=style&lang.css$/;
+
+// ids of imports like `with { type: 'text' }`, which would otherwise return the compiled component
+// see https://rolldown.rs/in-depth/import-attributes#module-ids
+export const TYPE_ATTRIBUTE_ID_REGEX = new RegExp(
+	['text', 'bytes', 'json'].map((type) => encodeURIComponent(`"type":"${type}"`)).join('|')
+);

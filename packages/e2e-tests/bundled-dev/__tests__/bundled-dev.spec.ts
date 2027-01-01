@@ -1,0 +1,62 @@
+import { version } from 'vite';
+import { editFile, getColor, isBuild, page } from '~utils';
+
+// older versions can't wait for the component in `load`, so the page gets the previous css
+// TODO remove once the vite peer dependency is 8.4.4 or higher
+const [major, minor, patch] = version.split('.').map((part) => parseInt(part, 10));
+const CAN_HMR = major > 8 || (major === 8 && (minor > 4 || (minor === 4 && patch >= 4)));
+
+// one for App.svelte and one for Dependency.svelte
+const STYLE_COUNT = 2;
+const getStyleCount = () => page.$$eval('style', (styles) => styles.length);
+const getStyleContent = () =>
+	page.$$eval('style', (styles) => styles.map((style) => style.textContent).join(''));
+
+const updateDeclaration = (from: string, to: string) => {
+	editFile('src/App.svelte', (content) => content.replace(from, to));
+};
+
+test('should render App', async () => {
+	await expect.poll(() => getColor('#css-value')).toBe('red');
+	await expect.poll(() => getColor('#dependency-value')).toBe('red');
+});
+
+describe.runIf(!isBuild && CAN_HMR)('hmr', () => {
+	test('should apply a changed css value', async () => {
+		updateDeclaration('color: red', 'color: blue');
+		await expect.poll(() => getColor('#css-value')).toBe('blue');
+		expect(await getStyleCount()).toBe(STYLE_COUNT);
+	});
+
+	test('should remove css when the style block is removed', async () => {
+		editFile('src/App.svelte', (content) => content.replace(/<style>[^]*<\/style>/, ''));
+		await expect.poll(getStyleContent).not.toContain('#css-value');
+		editFile('src/App.svelte', (content) => content + '<style>#css-value { color: blue; }</style>');
+		await expect.poll(() => getColor('#css-value')).toBe('blue');
+		expect(await getStyleCount()).toBe(STYLE_COUNT);
+	});
+
+	test('should apply css after a compile error', async () => {
+		editFile('src/App.svelte', (content) => content.replace(/^<div/, '{#if}<div'));
+		await expect.poll(() => page.$$eval('vite-error-overlay', (els) => els.length)).toBe(1);
+		editFile('src/App.svelte', (content) =>
+			content.replace('{#if}', '').replace('color: blue', 'color: red')
+		);
+		await expect.poll(() => getColor('#css-value')).toBe('red');
+	});
+
+	test('should apply a change to a file imported by a style block', async () => {
+		editFile('src/imported.css', (content) => content.replace('color: red', 'color: blue'));
+		await expect.poll(() => getColor('#dependency-value')).toBe('blue');
+		expect(await getStyleCount()).toBe(STYLE_COUNT);
+	});
+
+	test('should apply css after an error in an imported file', async () => {
+		editFile('src/imported.css', (content) =>
+			content.replace(/color: \w+;(?! \{)/, 'color: blue; {')
+		);
+		await expect.poll(() => page.$$eval('vite-error-overlay', (els) => els.length)).toBe(1);
+		editFile('src/imported.css', (content) => content.replace('color: blue; {', 'color: green;'));
+		await expect.poll(() => getColor('#dependency-value')).toBe('green');
+	});
+});

@@ -1,5 +1,15 @@
 # @sveltejs/vite-plugin-svelte
 
+## 7.4.0
+
+### Minor Changes
+
+- feat: add `compiler` option to use a module in place of `svelte/compiler` ([#1476](https://github.com/sveltejs/vite-plugin-svelte/pull/1476))
+
+### Patch Changes
+
+- fix: when the Svelte options change, prebundle again in every environment that starts with the dev server, not only the client ([#1476](https://github.com/sveltejs/vite-plugin-svelte/pull/1476))
+
 ## 7.3.3
 
 ### Patch Changes

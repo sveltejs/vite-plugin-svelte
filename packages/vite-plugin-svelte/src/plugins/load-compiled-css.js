@@ -3,6 +3,7 @@
 
 import { log } from '../utils/log.js';
 import { SVELTE_VIRTUAL_STYLE_ID_REGEX } from '../utils/constants.js';
+import { isBundledDev } from '../utils/bundled-dev-css.js';
 
 const filter = { id: SVELTE_VIRTUAL_STYLE_ID_REGEX };
 
@@ -40,13 +41,39 @@ export function loadCompiledCss(api) {
 					return;
 				}
 
+				if (isBundledDev(this.environment)) {
+					const { filename } = svelteRequest;
+					// The bundler currently doesn't reload a ?query module when its file
+					// changes, so we need to track them manually for now
+					// see https://github.com/rolldown/rolldown/issues/10962
+					this.addWatchFile(filename);
+					// The bundler loads the css while the component recompiles, so without
+					// waiting for the component the page would get the previous css
+					await this.load({ id: filename });
+					for (const dep of api.bundledDevCss.dependencies(this.environment, filename)) {
+						this.addWatchFile(dep);
+					}
+				}
+
 				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
+				// vite drops css scoped to a module that is not in the bundle
+				const scopeToComponent = !!cachedCss;
 				if (!cachedCss) {
 					// some module IDs have a ?v=... query string suffix in addition to the
 					// filename. We can retrieve this by running resolve again
 					const resolvedId = await this.resolve(svelteRequest.filename);
 					if (resolvedId?.id) {
 						cachedCss = this.getModuleInfo(resolvedId.id)?.meta.svelte?.css;
+					}
+				}
+
+				// without this, styles go missing for components only imported with a query or attributes
+				if (!cachedCss) {
+					for (const moduleId of this.getModuleIds()) {
+						if (moduleId.startsWith(`${svelteRequest.filename}?`)) {
+							cachedCss = this.getModuleInfo(moduleId)?.meta.svelte?.css;
+							if (cachedCss) break;
+						}
 					}
 				}
 
@@ -62,7 +89,7 @@ export function loadCompiledCss(api) {
 
 				if (cachedCss) {
 					const { hasGlobal, ...css } = cachedCss;
-					if (hasGlobal === false) {
+					if (hasGlobal === false && scopeToComponent) {
 						// hasGlobal was added in svelte 5.26.0, so make sure it is boolean false
 						css.meta ??= {};
 						css.meta.vite ??= {};

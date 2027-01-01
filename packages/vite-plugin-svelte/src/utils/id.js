@@ -8,7 +8,8 @@ import {
 	DEFAULT_SVELTE_EXT,
 	DEFAULT_SVELTE_MODULE_EXT,
 	DEFAULT_SVELTE_MODULE_INFIX,
-	SVELTE_VIRTUAL_STYLE_ID_REGEX
+	SVELTE_VIRTUAL_STYLE_ID_REGEX,
+	TYPE_ATTRIBUTE_ID_REGEX
 } from './constants.js';
 import { arraify } from './options.js';
 
@@ -157,6 +158,7 @@ export function buildIdFilter(options) {
 			exclude: /**@type {Array<string|RegExp>}*/ [
 				'\0',
 				SVELTE_VIRTUAL_STYLE_ID_REGEX, // exclude from regular pipeline, we load it in a separate plugin
+				TYPE_ATTRIBUTE_ID_REGEX,
 				...arraify(exclude)
 			]
 		}
@@ -197,7 +199,11 @@ export function buildModuleIdFilter(options) {
 	return {
 		id: {
 			include: [infixWithExtRE, .../**@type {Array<string|RegExp>}*/ arraify(include)],
-			exclude: ['\0', .../**@type {Array<string|RegExp>}*/ arraify(exclude)]
+			exclude: [
+				'\0',
+				TYPE_ATTRIBUTE_ID_REGEX,
+				.../**@type {Array<string|RegExp>}*/ arraify(exclude)
+			]
 		}
 	};
 }
