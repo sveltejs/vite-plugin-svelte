@@ -2,4 +2,4 @@
 '@sveltejs/vite-plugin-svelte': patch
 ---
 
-fix: prevent stale component styles after a hot update
+fix: update component styles when a file shared by the component and its css changes
