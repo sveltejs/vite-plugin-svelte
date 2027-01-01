@@ -3,8 +3,8 @@ import path from 'node:path';
 import { expect } from 'vitest';
 import { findAssetFile, getColor, getText, isBuild, page, readFileContent, testDir } from '~utils';
 
-function sourceLine(needle: string) {
-	const lines = readFileContent(path.resolve(testDir, 'src/App.svelte')).split('\n');
+function sourceLine(needle: string, file = 'App.svelte') {
+	const lines = readFileContent(path.resolve(testDir, 'src', file)).split('\n');
 	return lines.findIndex((line) => line.includes(needle)) + 1;
 }
 
@@ -19,7 +19,9 @@ function trace(code: string, map: string, needle: string) {
 }
 
 function inlineMap(code: string) {
-	const match = code.match(/sourceMappingURL=data:application\/json;base64,([A-Za-z0-9+/=]+)/);
+	const match = code.match(
+		/sourceMappingURL=data:application\/json;(?:charset=utf-8;)?base64,([A-Za-z0-9+/=]+)/
+	);
 	expect(match, 'inline sourcemap').toBeTruthy();
 	return Buffer.from(match![1], 'base64').toString('utf-8');
 }
@@ -51,5 +53,16 @@ if (!isBuild) {
 		const position = trace(style, inlineMap(style), 'color: red');
 		expect(position.source).toMatch(/App\.svelte$/);
 		expect(position.line).toBe(sourceLine('color: red'));
+	});
+
+	test('should map css injected by js to the untransformed source', async () => {
+		const style = await getText('style[id^="svelte-"]');
+		const map = inlineMap(style);
+		const position = trace(style, map, 'color: green');
+		expect(position.source).toBe('Injected.svelte');
+		expect(position.line).toBe(sourceLine('color: green', 'Injected.svelte'));
+		expect(JSON.parse(map).sourcesContent).toStrictEqual([
+			readFileContent(path.resolve(testDir, 'src/Injected.svelte'))
+		]);
 	});
 }

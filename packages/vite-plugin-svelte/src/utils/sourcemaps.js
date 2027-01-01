@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import remapping from '@jridgewell/remapping';
@@ -107,11 +108,46 @@ export function chainSourcemap(map, inputMap) {
 	}
 	const chained = remapping(
 		/** @type {import('@jridgewell/remapping').SourceMapInput[]} */ ([map, inputMap]),
-		() => null,
-		true // exclude sourcesContent like svelte does
+		() => null
 	);
-	delete map.sourcesContent;
 	map.sources = chained.sources;
+	map.sourcesContent = chained.sourcesContent;
 	map.names = chained.names;
 	map.mappings = /** @type {string} */ (chained.mappings);
+}
+
+const INJECTED_CSS_MAP_RE =
+	/(\/\*# sourceMappingURL=data:application\/json;charset=utf-8;base64,)([\w+/=]+)(?= \*\/)/;
+
+/**
+ * chain the sourcemap that svelte inlines into css injected by js with the sourcemap of the
+ * transforms that produced its input
+ *
+ * @param {string} code compiled js
+ * @param {() => SourceMapMappings} getInputMap get the sourcemap of the transforms before svelte
+ * @param {string} filename absolute path to the svelte file
+ * @returns {Promise<string>} compiled js with the updated inline sourcemap
+ */
+export async function chainInjectedCssSourcemap(code, getInputMap, filename) {
+	const match = INJECTED_CSS_MAP_RE.exec(code);
+	if (!match) {
+		return code;
+	}
+	const map = JSON.parse(Buffer.from(match[2], 'base64').toString('utf-8'));
+	chainSourcemap(map, getInputMap());
+	mapToRelative(map, filename);
+	// vite can't see this map to add missing contents, without them devtools shows an empty source.
+	// like vite, don't let maps of dependencies pull in arbitrary files
+	if (!filename.includes('/node_modules/')) {
+		const dirname = path.dirname(filename);
+		map.sourcesContent = await Promise.all(
+			map.sources.map(
+				(/** @type {string | null} */ source, /** @type {number} */ i) =>
+					map.sourcesContent?.[i] ??
+					(source ? fs.readFile(path.resolve(dirname, source), 'utf-8').catch(() => null) : null)
+			)
+		);
+	}
+	const encoded = Buffer.from(JSON.stringify(map)).toString('base64');
+	return code.replace(INJECTED_CSS_MAP_RE, `$1${encoded}`);
 }

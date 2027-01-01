@@ -99,7 +99,7 @@ describe('chainSourcemap', () => {
 		const map = outputMap();
 		chainSourcemap(map, inputMap);
 		expect(map.sources).toStrictEqual(['original.txt']);
-		expect(map.sourcesContent).toBeUndefined();
+		expect(map.sourcesContent).toStrictEqual([null]);
 		// line 4 of the output is line 1 of the original
 		expect(map.mappings).toBe(';;;AAAA;AACA;AACA');
 	});
