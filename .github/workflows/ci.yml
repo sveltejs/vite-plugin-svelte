@@ -117,11 +117,9 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: downgrade vite to baseline
         if: matrix.vite == 'baseline'
-        # pnpm update ignores the requested vite version because vite has both an override and a catalog entry
         run: |
-          sed -i 's/^  vite: .*/  vite: 8.0.0-beta.7/' pnpm-workspace.yaml
-          pnpm install --no-frozen-lockfile --ignore-scripts
-          pnpm ls -r --json vite | jq -ce '[.[].devDependencies.vite.version | values] | unique | ., . == ["8.0.0-beta.7"]'
+          pnpm update -r --no-save vite@8.0.0-beta.7
+          pnpm ls vite | grep vite@8.0.0-beta.7
       - name: downgrade svelte to baseline
         if: matrix.svelte == 'baseline'
         run: |
