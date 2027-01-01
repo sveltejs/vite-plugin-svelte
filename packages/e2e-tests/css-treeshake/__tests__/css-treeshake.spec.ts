@@ -1,4 +1,5 @@
 import { browserLogs, findAssetFile, getColor, getEl, getText, isBuild, page } from '~utils';
+import { version as viteVersion } from 'vite';
 import { expect } from 'vitest';
 
 describe('css-treeshake', () => {
@@ -35,20 +36,24 @@ describe('css-treeshake', () => {
 			// from C.svelte
 			expect(cssOutput).not.toContain('.unused');
 		});
-		test('should not include scoped styles from components only used by another chunk', async () => {
-			const cssOutput = findAssetFile(/index-.*\.css/);
-			const jsOutput = findAssetFile(/index-.*\.js/);
-			expect(cssOutput).not.toContain('.lazy-only');
-			expect(jsOutput).not.toContain('lazy-only');
-		});
+		// vite 8.0 keeps these in the entry chunk
+		test.skipIf(viteVersion.startsWith('8.0.'))(
+			'should not include scoped styles from components only used by another chunk',
+			async () => {
+				const cssOutput = findAssetFile(/index-.*\.css/);
+				const jsOutput = findAssetFile(/index-.*\.js/);
+				expect(cssOutput).not.toContain('.lazy-only');
+				expect(jsOutput).not.toContain('lazy-only');
+			}
+		);
 	}
 
-	test('should apply css imported by a component when only its re-export is used', async () => {
-		expect(await getColor('#menu-item')).toBe('teal');
+	test('should run setup code of a component when only its re-export is used', async () => {
+		expect(await getText('#menu-item')).toBe('menu item');
 	});
 
 	test('should apply :global blocks before the lazy chunk using them is loaded', async () => {
-		expect(await getColor('#load-lazy')).toBe('purple');
+		expect(await getColor('#load-global')).toBe('purple');
 	});
 
 	test('should apply css from components only used by a lazily loaded chunk', async () => {

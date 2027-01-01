@@ -2,7 +2,7 @@
 
 <style>
 	:global {
-		#load-lazy {
+		#load-global {
 			color: purple;
 		}
 	}

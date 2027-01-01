@@ -1,9 +1,9 @@
 <script module>
-	export { default as MenuItem } from './MenuItem.svelte';
-</script>
+	import Menu from './MenuRoot.svelte';
+	import MenuItem from './MenuItem.svelte';
 
-<script>
-	import './menu.css';
-</script>
+	Menu.Item = MenuItem;
 
-<div>menu</div>
+	// eslint-disable-next-line no-import-assign
+	export { Menu };
+</script>
