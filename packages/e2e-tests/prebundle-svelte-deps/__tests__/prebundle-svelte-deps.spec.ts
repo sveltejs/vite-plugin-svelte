@@ -59,6 +59,13 @@ if (!isBuild) {
 		expect(optimizedPaths).toContain('e2e-test-dep-svelte-hybrid > e2e-test-dep-cjs-only');
 	});
 
+	test('dependency styles requested before their component', async () => {
+		const url =
+			'/node_modules/e2e-test-dep-svelte-simple/src/components/Dependency.svelte?direct&svelte&type=style&lang.css';
+		const response = await page.request.get(new URL(url, page.url()).href);
+		expect(await response.text()).toContain('.label.svelte-');
+	});
+
 	test('page works with pre-bundling disabled', async () => {
 		editFile('svelte.config.js', (c) =>
 			c.replace('prebundleSvelteLibraries: true', 'prebundleSvelteLibraries: false')

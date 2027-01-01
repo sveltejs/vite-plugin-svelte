@@ -58,12 +58,14 @@ export function loadCompiledCss(api) {
 				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
 				// vite drops css scoped to a module that is not in the bundle
 				const scopeToComponent = !!cachedCss;
+				let componentId = svelteRequest.filename;
 				if (!cachedCss) {
 					// some module IDs have a ?v=... query string suffix in addition to the
 					// filename. We can retrieve this by running resolve again
 					const resolvedId = await this.resolve(svelteRequest.filename);
 					if (resolvedId?.id) {
-						cachedCss = this.getModuleInfo(resolvedId.id)?.meta.svelte?.css;
+						componentId = resolvedId.id;
+						cachedCss = this.getModuleInfo(componentId)?.meta.svelte?.css;
 					}
 				}
 
@@ -90,7 +92,7 @@ export function loadCompiledCss(api) {
 				// css requested before its component would otherwise be the raw svelte source
 				if (!cachedCss && this.environment.mode === 'dev') {
 					await this.environment.transformRequest(svelteRequest.filename);
-					cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
+					cachedCss = this.getModuleInfo(componentId)?.meta.svelte?.css;
 				}
 
 				if (cachedCss) {
