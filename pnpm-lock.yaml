@@ -13,6 +13,9 @@ catalogs:
       specifier: ^8.0.12
       version: 8.4.4
 
+overrides:
+  svelte: ^5.60.0
+
 importers:
 
   .:
@@ -119,7 +122,7 @@ importers:
   packages/e2e-tests/_test_dependencies/svelte-api-only:
     dependencies:
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
 
   packages/e2e-tests/_test_dependencies/svelte-exports-simple:
@@ -191,7 +194,7 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1(postcss@8.5.35)(yaml@2.9.1)
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       svelte-preprocess:
         specifier: ^6.0.3
@@ -206,7 +209,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -225,7 +228,7 @@ importers:
         specifier: file:../_test_dependencies/vite-plugins
         version: file:packages/e2e-tests/_test_dependencies/vite-plugins
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -237,7 +240,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -253,7 +256,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -269,7 +272,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       svelte-preprocess:
         specifier: ^6.0.3
@@ -287,7 +290,7 @@ importers:
         specifier: ^1.94.2
         version: 1.109.0
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -299,7 +302,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -315,7 +318,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -327,7 +330,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -339,7 +342,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -351,7 +354,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -370,7 +373,7 @@ importers:
         specifier: file:../_test_dependencies/vite-plugins
         version: file:packages/e2e-tests/_test_dependencies/vite-plugins
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -382,7 +385,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -394,7 +397,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -409,7 +412,7 @@ importers:
         specifier: ^1.94.2
         version: 1.109.0
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -424,7 +427,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -436,7 +439,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -454,7 +457,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       svelte-check:
         specifier: ^4.3.4
@@ -490,7 +493,7 @@ importers:
         specifier: file:../_test_dependencies/vite-plugins
         version: file:packages/e2e-tests/_test_dependencies/vite-plugins
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       svelte-check:
         specifier: ^4.3.4
@@ -518,7 +521,7 @@ importers:
         specifier: ^1.94.2
         version: 1.109.0
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -552,7 +555,7 @@ importers:
         specifier: ^1.94.2
         version: 1.109.0
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -576,7 +579,7 @@ importers:
         specifier: ^0.64.0
         version: 0.64.0
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -592,7 +595,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -604,7 +607,7 @@ importers:
         specifier: workspace:^
         version: link:../../vite-plugin-svelte
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -619,7 +622,7 @@ importers:
         specifier: ^1.94.2
         version: 1.109.0
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       svelte-preprocess:
         specifier: ^6.0.3
@@ -640,7 +643,7 @@ importers:
         specifier: ^5.0.6
         version: 5.0.9
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       svelte-preprocess:
         specifier: ^6.0.3
@@ -667,7 +670,7 @@ importers:
         specifier: ^3.0.2
         version: 3.0.2
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -686,7 +689,7 @@ importers:
         specifier: ^1.94.2
         version: 1.109.0
       svelte:
-        specifier: ^5.45.4
+        specifier: ^5.60.0
         version: 5.61.1(@typescript-eslint/types@8.76.0)
       vite:
         specifier: 'catalog:'
@@ -1335,7 +1338,7 @@ packages:
     peerDependencies:
       '@opentelemetry/api': ^1.0.0
       '@sveltejs/vite-plugin-svelte': ^7.0.0
-      svelte: ^5.57.1
+      svelte: ^5.60.0
       typescript: ^6.0.0
       vite: ^8.0.12
     peerDependenciesMeta:
@@ -1353,7 +1356,7 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
-      svelte: ^3.44.0 || ^4.0.0 || ^5.0.0-next.1
+      svelte: ^5.60.0
       typescript: ^6.0.0
     peerDependenciesMeta:
       typescript:
@@ -1848,7 +1851,7 @@ packages:
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.1 || ^9.0.0 || ^10.0.0
-      svelte: ^3.37.0 || ^4.0.0 || ^5.0.0
+      svelte: ^5.60.0
     peerDependenciesMeta:
       svelte:
         optional: true
@@ -2606,7 +2609,7 @@ packages:
     engines: {node: '>=20'}
     peerDependencies:
       prettier: ^3.0.0
-      svelte: ^5.0.0
+      svelte: ^5.60.0
 
   prettier@3.10.3:
     resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
@@ -2750,14 +2753,14 @@ packages:
     engines: {node: '>= 18.0.0'}
     hasBin: true
     peerDependencies:
-      svelte: ^4.0.0 || ^5.0.0
+      svelte: ^5.60.0
       typescript: ^5.0.0 || ^6.0.0 || ^7.1.0
 
   svelte-eslint-parser@1.10.1:
     resolution: {integrity: sha512-owYBhrNRp/m+hDaQCH0S683kc0TMFy2bB+qvsMQQZRsjSFD9xp/3FYgI8FZoOKA3xk62gwkUj1HpVek0p6WgNw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0, pnpm: 10.34.6}
     peerDependencies:
-      svelte: ^3.37.0 || ^4.0.0 || ^5.0.0
+      svelte: ^5.60.0
     peerDependenciesMeta:
       svelte:
         optional: true
@@ -2767,7 +2770,7 @@ packages:
     engines: {node: '>= 16'}
     hasBin: true
     peerDependencies:
-      svelte: ^3 || ^4 || ^5
+      svelte: ^5.60.0
 
   svelte-preprocess@6.0.6:
     resolution: {integrity: sha512-LPHkzQFTATAgUG954hJmNYrfG1Yt6jV8pR4QAx1fCK2ATZKbedopInM4htHw/Aow+x37spXSAKSKRWubVBGvtQ==}
@@ -2782,7 +2785,7 @@ packages:
       sass: ^1.26.8
       stylus: '>=0.55'
       sugarss: ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0
-      svelte: ^4.0.0 || ^5.0.0-next.100 || ^5.0.0
+      svelte: ^5.60.0
       typescript: ^5.0.0 || ^6.0.0
     peerDependenciesMeta:
       '@babel/core':
@@ -2809,7 +2812,7 @@ packages:
   svelte2tsx@0.7.63:
     resolution: {integrity: sha512-gRgz/V6wOx0NDZhm6OMD2VIh+/HrgZc3k6ibX93rkNPEkWNn/P3Uhb1fYCqOrimEUpQd8r65dhiHZIJXSQBeow==}
     peerDependencies:
-      svelte: ^3.55 || ^4.0.0-next.0 || ^4.0 || ^5.0.0-next.0
+      svelte: ^5.60.0
       typescript: ^4.9.4 || ^5.0.0 || ^6.0.0
 
   svelte@5.61.1:
