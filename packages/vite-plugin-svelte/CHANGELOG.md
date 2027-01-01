@@ -1,5 +1,33 @@
 # @sveltejs/vite-plugin-svelte
 
+## 7.4.1
+
+### Patch Changes
+
+- fix: respect `text`, `bytes` and `json` import attributes on Svelte files ([#1486](https://github.com/sveltejs/vite-plugin-svelte/pull/1486))
+
+- fix: no longer hang when a `<style` tag is missing its closing `>` ([#1490](https://github.com/sveltejs/vite-plugin-svelte/pull/1490))
+
+- fix: generate correct sourcemaps for components that are transformed by preprocessors or other plugins before they are compiled ([#1459](https://github.com/sveltejs/vite-plugin-svelte/pull/1459))
+
+- fix: browsers no longer reuse outdated prebundled dependencies after the Svelte options change ([#1494](https://github.com/sveltejs/vite-plugin-svelte/pull/1494))
+
+- fix: hot update components when files matching `import.meta.glob` are added or removed ([#1488](https://github.com/sveltejs/vite-plugin-svelte/pull/1488))
+
+- fix: prebundle dependencies again when `dynamicCompileOptions` changes ([#1494](https://github.com/sveltejs/vite-plugin-svelte/pull/1494))
+
+- fix: apply compiler options like `experimental.async` when prebundling `.svelte.[jt]s` modules of dependencies ([#1489](https://github.com/sveltejs/vite-plugin-svelte/pull/1489))
+
+- fix: allow TypeScript in `.svelte.ts` modules of prebundled dependencies ([#1464](https://github.com/sveltejs/vite-plugin-svelte/pull/1464))
+
+- fix: editing or removing a component's `<style>` now updates the page in Vite's bundled dev mode (requires Vite 8.4.4 or later) ([#1452](https://github.com/sveltejs/vite-plugin-svelte/pull/1452))
+
+- fix: update component styles when a file shared by the component and its css changes ([#1477](https://github.com/sveltejs/vite-plugin-svelte/pull/1477))
+
+- fix: return compiled styles in dev when they are requested before their component ([#1495](https://github.com/sveltejs/vite-plugin-svelte/pull/1495))
+
+- fix: load the styles of components that are only imported with a query or import attributes ([#1493](https://github.com/sveltejs/vite-plugin-svelte/pull/1493))
+
 ## 7.4.0
 
 ### Minor Changes
