@@ -53,6 +53,13 @@ export function loadCompiledCss(api) {
 					for (const dep of api.bundledDevCss.dependencies(this.environment, filename)) {
 						this.addWatchFile(dep);
 					}
+				} else if (this.environment.mode === 'dev') {
+					// A shared dependency can invalidate both modules. Wait for the
+					// component transform before reading its CSS from module metadata.
+					const mod = this.environment.moduleGraph.getModuleById(svelteRequest.filename);
+					if (mod && !mod.transformResult) {
+						await this.environment.transformRequest(mod.url);
+					}
 				}
 
 				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
