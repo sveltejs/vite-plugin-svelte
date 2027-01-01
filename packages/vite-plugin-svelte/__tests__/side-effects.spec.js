@@ -4,7 +4,7 @@ import { isSideEffectFree } from '../src/utils/side-effects.js';
 
 /** @param {string} code */
 function check(code) {
-	return isSideEffectFree(compile(code, { filename: 'Test.svelte' }), code);
+	return isSideEffectFree(compile(code, { filename: 'Test.svelte', modernAst: true }));
 }
 
 describe('isSideEffectFree', () => {
@@ -43,5 +43,10 @@ describe('isSideEffectFree', () => {
 		]
 	])('is false for %s', (_, code) => {
 		expect(check(code)).toBe(false);
+	});
+
+	it('is false for scoped styles without a modern ast', () => {
+		const compiled = compile('<p>a</p><style>p { color: red }</style>', { modernAst: false });
+		expect(isSideEffectFree(compiled)).toBe(false);
 	});
 });

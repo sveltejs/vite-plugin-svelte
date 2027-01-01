@@ -55,7 +55,7 @@ export function compile(api) {
 
 				return {
 					...compileData.compiled.js,
-					...(options.isBuild && isSideEffectFree(compileData.compiled, code)
+					...(options.isBuild && isSideEffectFree(compileData.compiled)
 						? { moduleSideEffects: false }
 						: {}),
 					moduleType: 'js',

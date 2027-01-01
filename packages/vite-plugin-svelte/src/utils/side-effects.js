@@ -1,6 +1,5 @@
 /** @import { AST, CompileResult } from 'svelte/compiler' */
 
-import { parse } from 'svelte/compiler';
 import { parseAst } from 'vite';
 
 // imports added by svelte or this plugin
@@ -14,14 +13,15 @@ const SCOPED_AT_RULES = ['keyframes', 'reference']; // `@reference` is from tail
  * svelte reports `hasGlobal: false` for some unscoped styles, such as `:global {...}` blocks or
  * `:root {@media {...}}`. Without this check they'd only apply once a lazy chunk loads.
  *
- * @param {{ children: AST.CSS.Node[] } | null} parent
+ * @param {{ children: AST.CSS.Node[] }} parent
  * @returns {boolean}
  */
 function hasGlobalStyles(parent) {
-	return !!parent?.children.some((node) => {
+	return parent.children.some((node) => {
 		if (node.type === 'Rule') return !node.prelude.children.every(isScoped);
 		if (node.type !== 'Atrule') return false;
-		if (CONDITIONAL_AT_RULES.includes(node.name)) return hasGlobalStyles(node.block);
+		if (CONDITIONAL_AT_RULES.includes(node.name))
+			return !!node.block && hasGlobalStyles(node.block);
 		return !SCOPED_AT_RULES.includes(node.name);
 	});
 }
@@ -63,13 +63,16 @@ function isScoped({ children }) {
 /**
  * Whether a component can be dropped from the bundle when its exports are unused.
  *
- * @param {Pick<CompileResult, 'js' | 'css'>} compiled
- * @param {string} code the code `compiled` was created from
+ * @param {CompileResult} compiled result of compiling with `modernAst: true`
  * @returns {boolean}
  */
-export function isSideEffectFree({ js, css }, code) {
-	if (css && (css.hasGlobal !== false || hasGlobalStyles(parse(code, { modern: true }).css))) {
-		return false;
+export function isSideEffectFree({ js, css, ast }) {
+	if (css) {
+		// a custom compiler might not return a modern ast
+		const stylesheet = ast?.type === 'Root' && ast.css;
+		if (css.hasGlobal !== false || !stylesheet || hasGlobalStyles(stylesheet)) {
+			return false;
+		}
 	}
 
 	// a custom element can be imported only to register it
