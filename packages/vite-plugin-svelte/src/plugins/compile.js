@@ -3,6 +3,7 @@
 /** @import { PluginAPI } from '../types/plugin-api.js' */
 /** @import { Plugin } from 'vite' */
 
+import { isSideEffectFree } from '../utils/side-effects.js';
 import { toRollupError } from '../utils/error.js';
 import { logCompilerWarnings } from '../utils/log.js';
 import { isBundledDev } from '../utils/bundled-dev-css.js';
@@ -69,6 +70,9 @@ export function compile(api) {
 
 				return {
 					...compileData.compiled.js,
+					...(options.isBuild && isSideEffectFree(compileData.compiled)
+						? { moduleSideEffects: false }
+						: {}),
 					moduleType: 'js',
 					meta: {
 						vite: {
