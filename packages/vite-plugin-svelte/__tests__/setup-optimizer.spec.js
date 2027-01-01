@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { setupOptimizer } from '../src/plugins/setup-optimizer.js';
 
@@ -24,6 +21,7 @@ describe('setupOptimizer', () => {
 	it('keeps the prebundle cache key without a custom compiler', () => {
 		expect(names({})).toEqual([
 			'vite-plugin-svelte:optimize',
+			'vite-plugin-svelte:optimize-module-typescript',
 			'vite-plugin-svelte:optimize-module'
 		]);
 		expect(names({ prebundleSvelteLibraries: false })).toEqual(names({}));
@@ -38,28 +36,33 @@ describe('setupOptimizer', () => {
 		}
 	});
 
-	it('prebundles again in every environment when the Svelte options change', async () => {
-		const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vite-plugin-svelte-'));
-		/** @param {Record<string, unknown>} compilerOptions */
-		const start = async (compilerOptions) => {
-			const api = /** @type {any} */ ({});
-			const plugin = /** @type {any} */ (setupOptimizer(api));
-			api.options = { prebundleSvelteLibraries: true, compilerOptions };
-			const config = {
-				cacheDir,
-				optimizeDeps: {},
-				environments: { client: { optimizeDeps: {} }, ssr: { optimizeDeps: {} } }
-			};
-			plugin.configResolved(config);
-			await plugin.buildStart();
-			return [config.environments.client, config.environments.ssr].map((e) => e.optimizeDeps);
-		};
-		try {
-			expect(await start({ dev: true })).toEqual([{ force: true }, { force: true }]);
-			expect(await start({ dev: true })).toEqual([{}, {}]);
-			expect(await start({ dev: false })).toEqual([{ force: true }, { force: true }]);
-		} finally {
-			fs.rmSync(cacheDir, { recursive: true, force: true });
-		}
+	it.each([
+		['compilerOptions', { dev: true }, { dev: false }],
+		['dynamicCompileOptions', () => ({ dev: true }), () => ({ dev: false })]
+	])('changes the prebundle cache key only when %s changes', (key, before, after) => {
+		const first = names({ prebundleSvelteLibraries: true, [key]: before });
+		expect(names({ prebundleSvelteLibraries: true, [key]: before })).toEqual(first);
+		expect(names({ prebundleSvelteLibraries: true, [key]: after })).not.toEqual(first);
+	});
+
+	const async = { experimental: { async: true } };
+	it.each([
+		{ compilerOptions: async },
+		{ compilerOptions: {}, dynamicCompileOptions: () => ({ runes: true, ...async }) }
+	])('passes experimental.async to prebundled `.svelte.[jt]s` modules', async (options) => {
+		const api = /** @type {any} */ ({});
+		const plugin = /** @type {any} */ (setupOptimizer(api));
+		const { optimizeDeps } = plugin.configEnvironment('client', { consumer: 'client' });
+		api.options = options;
+		plugin.configResolved({ optimizeDeps: {}, environments: {} });
+		const modulePlugin = optimizeDeps.rolldownOptions.plugins.find(
+			(/** @type {any} */ p) => p.name === 'vite-plugin-svelte:optimize-module'
+		);
+		modulePlugin.options({ plugins: [] });
+		const result = await modulePlugin.transform.handler(
+			'const x = $derived(await Promise.resolve(1));\nexport function get() {\n\treturn x;\n}',
+			'/node_modules/dep/async.svelte.js'
+		);
+		expect(result.code).toContain('$.async_derived');
 	});
 });

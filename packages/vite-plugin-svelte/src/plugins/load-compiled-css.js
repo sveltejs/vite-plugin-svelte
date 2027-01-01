@@ -63,12 +63,24 @@ export function loadCompiledCss(api) {
 				}
 
 				let cachedCss = this.getModuleInfo(svelteRequest.filename)?.meta.svelte?.css;
+				// vite drops css scoped to a module that is not in the bundle
+				const scopeToComponent = !!cachedCss;
 				if (!cachedCss) {
 					// some module IDs have a ?v=... query string suffix in addition to the
 					// filename. We can retrieve this by running resolve again
 					const resolvedId = await this.resolve(svelteRequest.filename);
 					if (resolvedId?.id) {
 						cachedCss = this.getModuleInfo(resolvedId.id)?.meta.svelte?.css;
+					}
+				}
+
+				// without this, styles go missing for components only imported with a query or attributes
+				if (!cachedCss) {
+					for (const moduleId of this.getModuleIds()) {
+						if (moduleId.startsWith(`${svelteRequest.filename}?`)) {
+							cachedCss = this.getModuleInfo(moduleId)?.meta.svelte?.css;
+							if (cachedCss) break;
+						}
 					}
 				}
 
@@ -84,7 +96,7 @@ export function loadCompiledCss(api) {
 
 				if (cachedCss) {
 					const { hasGlobal, ...css } = cachedCss;
-					if (hasGlobal === false) {
+					if (hasGlobal === false && scopeToComponent) {
 						// hasGlobal was added in svelte 5.26.0, so make sure it is boolean false
 						css.meta ??= {};
 						css.meta.vite ??= {};
