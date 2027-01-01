@@ -43,6 +43,14 @@ describe('css-treeshake', () => {
 		});
 	}
 
+	test('should apply css imported by a component when only its re-export is used', async () => {
+		expect(await getColor('#menu-item')).toBe('teal');
+	});
+
+	test('should apply :global blocks before the lazy chunk using them is loaded', async () => {
+		expect(await getColor('#load-lazy')).toBe('purple');
+	});
+
 	test('should apply css from components only used by a lazily loaded chunk', async () => {
 		await page.click('#load-lazy');
 		await page.waitForSelector('#d');

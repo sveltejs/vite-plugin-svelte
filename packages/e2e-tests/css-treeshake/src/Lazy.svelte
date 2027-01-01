@@ -1,5 +1,6 @@
 <script>
-	import { D } from './barrel.js';
+	import { D, GlobalBlock } from './barrel.js';
 </script>
 
 <D />
+<GlobalBlock />

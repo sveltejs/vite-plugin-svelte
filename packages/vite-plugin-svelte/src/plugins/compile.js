@@ -6,6 +6,14 @@
 import { toRollupError } from '../utils/error.js';
 import { logCompilerWarnings } from '../utils/log.js';
 
+// svelte reports `hasGlobal: false` for `:global {...}` blocks and comments out their wrapper,
+// without this check their styles would only apply once a lazy chunk using the component loads
+const GLOBAL_BLOCK_RE = /\/\* :global\s*\{\*\//;
+
+// imports like `import './menu.css'`, except those added by svelte or this plugin.
+// Without this check they'd be lost if only a re-export of the component's module is used
+const SIDE_EFFECT_IMPORT_RE = /^import\s*['"](?!svelte\/internal\/|.*[?&]svelte&type=style)/m;
+
 /**
  * @param {PluginAPI} api
  * @returns {Plugin}
@@ -56,7 +64,9 @@ export function compile(api) {
 				// a component whose css is absent or fully scoped can be dropped when unused,
 				// unless it registers a custom element, which can be imported only for that side effect
 				const sideEffectFree =
-					(!css || css.hasGlobal === false) && !js.code.includes('customElements.define(');
+					(!css || (css.hasGlobal === false && !GLOBAL_BLOCK_RE.test(css.code))) &&
+					!SIDE_EFFECT_IMPORT_RE.test(js.code) &&
+					!js.code.includes('customElements.define(');
 
 				return {
 					...js,
