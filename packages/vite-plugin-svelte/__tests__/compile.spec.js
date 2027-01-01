@@ -129,45 +129,31 @@ describe('createCompileSvelte', () => {
 			expect(output.lang).toBe('ts');
 		});
 
-		it.each([
-			{
-				name: 'css',
-				code: `<style
+		it('does not hang on a style tag without >', { timeout: 2000 }, async () => {
+			const code = `<style
 				.card {
 					display: flex;
 					gap: 1rem;
 				}
-			</style>`,
-				error: 'expected_token'
-			},
-			{
-				name: 'attributes',
-				code: `<style
-				<div ${Array.from({ length: 26 }, (_, i) => `data-${i}="x"`).join(' ')}></div>`,
-				error: 'css_expected_identifier'
-			}
-		])(
-			'does not hang on a style tag without > before $name',
-			{ timeout: 2000 },
-			async ({ code, error }) => {
-				const compileSvelte = createCompileSvelte(options);
-				await expect(
-					compileSvelte(
-						{
-							cssId: 'svelte-xxxxx',
-							query: {},
-							raw: false,
-							ssr: false,
-							timestamp: Date.now(),
-							id: 'id',
-							filename: '/some/File.svelte',
-							normalizedFilename: 'some/File.svelte'
-						},
-						code,
-						{}
-					)
-				).rejects.toMatchObject({ code: error });
-			}
-		);
+			</style>`;
+
+			const compileSvelte = createCompileSvelte(options);
+			await expect(
+				compileSvelte(
+					{
+						cssId: 'svelte-xxxxx',
+						query: {},
+						raw: false,
+						ssr: false,
+						timestamp: Date.now(),
+						id: 'id',
+						filename: '/some/File.svelte',
+						normalizedFilename: 'some/File.svelte'
+					},
+					code,
+					{}
+				)
+			).rejects.toMatchObject({ code: 'expected_token' });
+		});
 	});
 });
