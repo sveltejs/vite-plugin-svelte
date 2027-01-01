@@ -19,6 +19,12 @@ import { filterNonModuleCompilerOptions } from './compile-module.js';
  * @typedef {NonNullable<Rolldown.Plugin>} RollupPlugin
  */
 
+/**
+ * options prebundling may read, changing any other would keep serving stale dependencies
+ * `compiler` is not in the list because it has its own cache key
+ * @typedef {Pick<ResolvedOptions, typeof PREBUNDLE_SENSITIVE_OPTIONS[number] | 'compiler'>} PrebundleOptions
+ */
+
 const optimizeSveltePluginName = 'vite-plugin-svelte:optimize';
 const optimizeSvelteModulePluginName = 'vite-plugin-svelte:optimize-module';
 
@@ -170,7 +176,7 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components, cac
 }
 
 /**
- * @param {ResolvedOptions} options
+ * @param {PrebundleOptions} options
  * @param {{ filename: string, code: string }} input
  * @param {'client'|'server'} generate
  * @param {import('vite').Environment} environment
@@ -244,7 +250,7 @@ async function compileSvelte(options, { filename, code }, generate, environment,
 }
 
 /**
- * @param {ResolvedOptions} options
+ * @param {PrebundleOptions} options
  * @param {{ filename: string; code: string }} input
  * @param {'client'|'server'} generate
  * @param {import('vite').Environment} environment
@@ -286,14 +292,14 @@ async function compileSvelteModule(
 }
 
 // List of options that changes the prebundling result
-/** @type {(keyof ResolvedOptions)[]} */
-const PREBUNDLE_SENSITIVE_OPTIONS = [
+const PREBUNDLE_SENSITIVE_OPTIONS = /** @type {const} */ ([
 	'compilerOptions',
 	'configFile',
+	'dynamicCompileOptions',
 	'experimental',
 	'extensions',
 	'preprocess'
-];
+]);
 
 /**
  * stores svelte metadata in cache dir and compares if it has changed

@@ -38,13 +38,16 @@ describe('setupOptimizer', () => {
 		}
 	});
 
-	it('prebundles again in every environment when the Svelte options change', async () => {
+	it.each([
+		['compilerOptions', { dev: true }, { dev: false }],
+		['dynamicCompileOptions', () => ({ dev: true }), () => ({ dev: false })]
+	])('prebundles again in every environment when %s changes', async (key, before, after) => {
 		const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vite-plugin-svelte-'));
-		/** @param {Record<string, unknown>} compilerOptions */
-		const start = async (compilerOptions) => {
+		/** @param {unknown} value */
+		const start = async (value) => {
 			const api = /** @type {any} */ ({});
 			const plugin = /** @type {any} */ (setupOptimizer(api));
-			api.options = { prebundleSvelteLibraries: true, compilerOptions };
+			api.options = { prebundleSvelteLibraries: true, [key]: value };
 			const config = {
 				cacheDir,
 				optimizeDeps: {},
@@ -55,9 +58,9 @@ describe('setupOptimizer', () => {
 			return [config.environments.client, config.environments.ssr].map((e) => e.optimizeDeps);
 		};
 		try {
-			expect(await start({ dev: true })).toEqual([{ force: true }, { force: true }]);
-			expect(await start({ dev: true })).toEqual([{}, {}]);
-			expect(await start({ dev: false })).toEqual([{ force: true }, { force: true }]);
+			expect(await start(before)).toEqual([{ force: true }, { force: true }]);
+			expect(await start(before)).toEqual([{}, {}]);
+			expect(await start(after)).toEqual([{ force: true }, { force: true }]);
 		} finally {
 			fs.rmSync(cacheDir, { recursive: true, force: true });
 		}
