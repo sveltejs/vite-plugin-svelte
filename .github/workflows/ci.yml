@@ -119,7 +119,7 @@ jobs:
         if: matrix.vite == 'baseline'
         run: |
           pnpm update -r --no-save vite@8.0.0-beta.7
-          pnpm ls vite
+          pnpm ls vite | grep vite@8.0.0-beta.7
       - name: downgrade svelte to baseline
         if: matrix.svelte == 'baseline'
         run: |
