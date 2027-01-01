@@ -129,12 +129,12 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components, cac
 				 */
 				async handler(code, filename) {
 					try {
+						const environment =
+							/**
+							 * Given the order of plugin execution, we can be sure that the environment is already there.
+							 * @type {import("vite").Environment}
+							 */ (api.options.server?.environments[environmentName]);
 						if (components) {
-							const environment =
-								/**
-								 * Given the order of plugin execution, we can be sure that the environment is already there.
-								 * @type {import("vite").Environment}
-								 */ (api.options.server?.environments[environmentName]);
 							return await compileSvelte(
 								api.options,
 								{ filename, code },
@@ -147,6 +147,7 @@ function rolldownOptimizerPlugin(api, environmentName, consumer, components, cac
 							api.options,
 							{ filename, code },
 							generate,
+							environment,
 							statsCollection
 						);
 					} catch (e) {
@@ -246,17 +247,35 @@ async function compileSvelte(options, { filename, code }, generate, environment,
  * @param {ResolvedOptions} options
  * @param {{ filename: string; code: string }} input
  * @param {'client'|'server'} generate
+ * @param {import('vite').Environment} environment
  * @param {StatCollection} [statsCollection]
  * @returns {Promise<Code>}
  */
-async function compileSvelteModule(options, { filename, code }, generate, statsCollection) {
-	const endStat = statsCollection?.start(filename);
-	const compiled = (options.compiler ?? svelte).compileModule(code, {
-		...filterNonModuleCompilerOptions(options.compilerOptions),
+async function compileSvelteModule(
+	options,
+	{ filename, code },
+	generate,
+	environment,
+	statsCollection
+) {
+	/** @type {CompileOptions} */
+	const compileOptions = {
+		...options.compilerOptions,
 		dev: options.compilerOptions?.dev ?? true, // default to dev: true because prebundling is only used in dev
 		filename,
 		generate
+	};
+	const dynamicCompileOptions = await options.dynamicCompileOptions?.({
+		filename,
+		code,
+		compileOptions,
+		environment
 	});
+	const endStat = statsCollection?.start(filename);
+	const compiled = (options.compiler ?? svelte).compileModule(
+		code,
+		filterNonModuleCompilerOptions({ ...compileOptions, ...dynamicCompileOptions })
+	);
 	if (endStat) {
 		endStat();
 	}

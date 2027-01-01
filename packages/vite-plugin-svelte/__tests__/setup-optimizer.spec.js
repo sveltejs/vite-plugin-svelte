@@ -63,20 +63,32 @@ describe('setupOptimizer', () => {
 		}
 	});
 
-	it('passes experimental.async to prebundled `.svelte.[jt]s` modules', async () => {
-		const api = /** @type {any} */ ({});
-		const plugin = /** @type {any} */ (setupOptimizer(api));
-		const { optimizeDeps } = plugin.configEnvironment('client', { consumer: 'client' });
-		api.options = { compilerOptions: { css: 'external', experimental: { async: true } } };
-		plugin.configResolved({ optimizeDeps: {}, environments: {} });
-		const modulePlugin = optimizeDeps.rolldownOptions.plugins.find(
-			(/** @type {any} */ p) => p.name === 'vite-plugin-svelte:optimize-module'
-		);
-		modulePlugin.options({ plugins: [] });
-		const result = await modulePlugin.transform.handler(
-			'const x = $derived(await Promise.resolve(1));\nexport function get() {\n\treturn x;\n}',
-			'/node_modules/dep/async.svelte.js'
-		);
-		expect(result.code).toContain('$.async_derived');
-	});
+	it.each([
+		['compilerOptions', { compilerOptions: { css: 'external', experimental: { async: true } } }],
+		[
+			'dynamicCompileOptions',
+			{
+				compilerOptions: { css: 'external' },
+				dynamicCompileOptions: () => ({ runes: true, experimental: { async: true } })
+			}
+		]
+	])(
+		'passes experimental.async from %s to prebundled `.svelte.[jt]s` modules',
+		async (_, options) => {
+			const api = /** @type {any} */ ({});
+			const plugin = /** @type {any} */ (setupOptimizer(api));
+			const { optimizeDeps } = plugin.configEnvironment('client', { consumer: 'client' });
+			api.options = options;
+			plugin.configResolved({ optimizeDeps: {}, environments: {} });
+			const modulePlugin = optimizeDeps.rolldownOptions.plugins.find(
+				(/** @type {any} */ p) => p.name === 'vite-plugin-svelte:optimize-module'
+			);
+			modulePlugin.options({ plugins: [] });
+			const result = await modulePlugin.transform.handler(
+				'const x = $derived(await Promise.resolve(1));\nexport function get() {\n\treturn x;\n}',
+				'/node_modules/dep/async.svelte.js'
+			);
+			expect(result.code).toContain('$.async_derived');
+		}
+	);
 });
