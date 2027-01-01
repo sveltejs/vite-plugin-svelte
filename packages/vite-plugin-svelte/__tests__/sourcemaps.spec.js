@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { removeLangSuffix, mapToRelative } from '../src/utils/sourcemaps.js';
+import {
+	removeLangSuffix,
+	mapToRelative,
+	chainInjectedCssSourcemap
+} from '../src/utils/sourcemaps.js';
 import { lang_sep } from '../src/preprocess.js';
 import { normalizePath } from 'vite';
 import path from 'node:path';
@@ -75,5 +79,18 @@ describe('mapToRelative', () => {
 		expect(map.sources[2]).toBe('bar.scss');
 		expect(map.sources.length).toBe(3);
 		expect(map.sourceRoot).not.toBeDefined();
+	});
+});
+
+describe('chainInjectedCssSourcemap', () => {
+	const inline = (map) =>
+		`/*# sourceMappingURL=data:application/json;charset=utf-8;base64,${Buffer.from(JSON.stringify(map)).toString('base64')} */`;
+
+	it('leaves css strings of the application alone', async () => {
+		const code = `const css = "${inline({ version: 3, sources: ['theme.css'], names: [], mappings: 'AAAA' })}"`;
+		const getInputMap = () => ({ sources: ['App.svelte'], names: [], mappings: 'AAAA' });
+		expect(
+			await chainInjectedCssSourcemap(code, '<p>hello</p>', getInputMap, '/src/App.svelte')
+		).toBe(code);
 	});
 });

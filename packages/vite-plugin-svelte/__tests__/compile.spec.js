@@ -1,5 +1,6 @@
 import process from 'node:process';
 import { describe, it, expect, vi } from 'vitest';
+import * as svelte from 'svelte/compiler';
 import { createCompileSvelte } from '../src/utils/compile.js';
 /** @type {import('../../types/options.d.ts').ResolvedOptions} */
 const options = {
@@ -71,6 +72,35 @@ describe('createCompileSvelte', () => {
 				expect.objectContaining({ filename: '/some/File.svelte', generate: 'client' })
 			);
 			expect(output.compiled.js.code).toBe('export default 1;');
+		});
+
+		it('chains the map of injected css when the compiler changes the code', async () => {
+			const compileSvelte = createCompileSvelte(options);
+			const { compiled } = await compileSvelte(
+				{
+					cssId: 'svelte-xxxxx',
+					query: {},
+					raw: false,
+					ssr: false,
+					timestamp: Date.now(),
+					id: 'id',
+					filename: '/some/File.svelte',
+					normalizedFilename: 'some/File.svelte'
+				},
+				'<p>before</p><style>p { color: red; }</style>',
+				{
+					compilerOptions: { dev: true, css: 'injected' },
+					compiler: {
+						compile: (code, compileOptions) =>
+							svelte.compile(code.replace('before', 'after'), compileOptions)
+					}
+				},
+				undefined,
+				() => ({ version: 3, sources: ['foo.scss'], names: [], mappings: 'AAAA' })
+			);
+			const encoded = compiled.js.code.match(/base64,([\w+/=]+)/)[1];
+			const map = JSON.parse(Buffer.from(encoded, 'base64').toString('utf-8'));
+			expect(map.sources).toStrictEqual(['foo.scss']);
 		});
 
 		it('removes dangling pure annotations', async () => {
