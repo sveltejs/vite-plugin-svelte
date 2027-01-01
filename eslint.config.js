@@ -18,7 +18,6 @@ export default defineConfig([
 			'packages/*/types/index.d.ts.map',
 			'packages/*/CHANGELOG.md',
 			'packages/e2e-tests/**/logs/**',
-			'packages/vite-plugin-svelte/__tests__/fixtures/**',
 			'**/.vite-inspect/**'
 		]
 	},

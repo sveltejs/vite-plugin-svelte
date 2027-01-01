@@ -8,7 +8,7 @@ import { buildModuleIdFilter, buildModuleIdParser } from '../utils/id.js';
 import * as svelteCompiler from 'svelte/compiler';
 import { log, logCompilerWarnings } from '../utils/log.js';
 import { toRollupError } from '../utils/error.js';
-import { mapToSourceFile } from '../utils/module-positions.js';
+import { mapDiagnosticsToSource } from '../utils/sourcemaps.js';
 
 /**
  * @param {PluginAPI} api
@@ -88,32 +88,27 @@ export function compileModule(api) {
 						'compileModule'
 					);
 				}
-				let compileResult;
 				try {
-					compileResult = (options.compiler ?? svelteCompiler).compileModule(
+					const compileResult = (options.compiler ?? svelteCompiler).compileModule(
 						code,
 						finalModuleCompileOptions
 					);
-				} catch (e) {
-					const mapped = mapToSourceFile(this, [e], code, filename);
-					const error = toRollupError(e, options);
-					if (mapped) {
-						// without this vite maps the position twice
-						error.pluginCode = code;
-						error.plugin = plugin.name;
-						if (error.loc) {
-							error.loc.file = filename;
-						}
+					if (compileResult.warnings.length > 0) {
+						mapDiagnosticsToSource(compileResult.warnings, this.getCombinedSourcemap());
 					}
+					logCompilerWarnings(moduleRequest, compileResult.warnings, options);
+					return compileResult.js;
+				} catch (e) {
+					mapDiagnosticsToSource([e], this.getCombinedSourcemap());
+					const error = toRollupError(e, options);
+					if (error.loc) {
+						error.loc.file = filename;
+					}
+					// without this vite maps the position twice
+					error.pluginCode = code;
+					error.plugin = plugin.name;
 					throw error;
 				}
-				try {
-					mapToSourceFile(this, compileResult.warnings, code, filename);
-					logCompilerWarnings(moduleRequest, compileResult.warnings, options);
-				} catch (e) {
-					throw toRollupError(e, options);
-				}
-				return compileResult.js;
 			}
 		}
 	};

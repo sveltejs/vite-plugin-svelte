@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { SourceMap } from 'node:module';
 import path from 'node:path';
 import process from 'node:process';
 import remapping from '@jridgewell/remapping';
@@ -176,4 +177,29 @@ async function addMissingSourcesContent(map, filename) {
 			return fs.readFile(file, 'utf-8').catch(() => null);
 		})
 	);
+}
+
+/**
+ * move the positions of svelte warnings or errors from the compiled code back to the source file
+ *
+ * diagnostics are modified in place
+ *
+ * @param {Array<import('svelte/compiler').Warning>} diagnostics
+ * @param {any} map sourcemap of the transforms before svelte
+ */
+export function mapDiagnosticsToSource(diagnostics, map) {
+	const sourceMap = new SourceMap(map);
+	for (const diagnostic of diagnostics) {
+		for (const position of [diagnostic.start, diagnostic.end]) {
+			const entry = position && sourceMap.findEntry(position.line - 1, position.column);
+			if (entry && 'originalLine' in entry) {
+				if (position.line !== entry.originalLine + 1) {
+					// the frame shows the compiled code with its line numbers
+					delete diagnostic.frame;
+				}
+				position.line = entry.originalLine + 1;
+				position.column = entry.originalColumn;
+			}
+		}
+	}
 }
